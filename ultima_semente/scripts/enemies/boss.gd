@@ -8,6 +8,15 @@ var summon_timer: float = 8.0
 var phase: int = 1
 var summons: Array = []
 
+@export_group("Invocação de Brotos")
+## Brotos por invocação na fase 1; fase 2 usa o segundo valor (+2 por fase extra, como no Coração).
+@export var pack_phase1: int = 8
+@export var pack_phase2: int = 12
+## Máximo de Brotos invocados vivos ao mesmo tempo.
+@export var summon_cap: int = 24
+@export var pack_spread: float = 130.0
+@export_group("")
+
 
 func _behavior(delta: float, dir: Vector2, dist: float, _target: Vector2) -> Vector2:
 	if phase == 1 and hp < max_hp * 0.5:
@@ -43,6 +52,7 @@ func _pattern_slam() -> void:
 	AudioManager.play_sfx("alert", 0.7, -6.0)
 
 
+## Invoca um bando de Brotos Vorazes (frágeis, em grupo, prendem o jogador). Não rendem XP nem Biomassa.
 func _pattern_summon() -> void:
 	play_event(&"summon", 0.75)
 	var alive_n: Array = []
@@ -50,15 +60,11 @@ func _pattern_summon() -> void:
 		if is_instance_valid(s) and (s as Enemy).alive:
 			alive_n.append(s)
 	summons = alive_n
-	var count: int = 4 if phase == 1 else 6
-	for i in count:
-		if summons.size() >= 12:
-			break
-		var pos: Vector2 = global_position + Vector2.from_angle(randf() * TAU) * randf_range(60.0, 110.0)
-		if run.is_free_spot(pos, 12.0):
-			var e: Enemy = run.spawn_enemy("larva_fertil", pos, 1.0)
-			if e != null:
-				summons.append(e)
+	var want: int = pack_phase1 if phase <= 1 else pack_phase2 + 2 * (phase - 2)
+	want = mini(want, summon_cap - summons.size())
+	if want > 0:
+		var made: Array = run.spawn_pack("broto_voraz", global_position, want, pack_spread, 1.0, true)
+		summons.append_array(made)
 	run.fx_ring(global_position, 120.0, Color(0.7, 0.4, 0.9), 0.5)
 	AudioManager.play_sfx("boss", 1.2, -8.0)
 

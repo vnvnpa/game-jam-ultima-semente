@@ -5,7 +5,7 @@ extends Resource
 @export var id: String = ""
 @export var nome: String = "Larva-Fértil"
 @export_multiline var descricao: String = ""
-## perseguidor, veloz, distancia, tanque, esporideo, parasita, ninho, chefe
+## perseguidor, veloz, distancia, tanque, esporideo, parasita, ninho, broto, chefe
 @export var comportamento: String = "perseguidor"
 @export var vida_maxima: float = 30.0
 @export var dano: float = 5.0
@@ -23,6 +23,15 @@ extends Resource
 ## Parâmetros livres por comportamento (ex.: multiplicador de investida).
 @export var parametro_a: float = 0.0
 @export var parametro_b: float = 0.0
+## Só quem tem isto atravessa os bolsões de ar (ex.: Broto Voraz). Os demais são barrados pela bolha.
+@export var entra_em_bolsao: bool = false
+## Bando: quantos surgem de uma vez nas ondas (1 = individual).
+@export var grupo_min: int = 1
+@export var grupo_max: int = 1
+## Máximo vivo ao mesmo tempo, somando todos os bandos (0 = sem limite).
+@export var max_vivos: int = 0
+## Teto do multiplicador de vida que as ondas aplicam (0 = sem teto). Mantém o inimigo frágil até no Infinito.
+@export var limite_escala_vida: float = 0.0
 ## Cena instanciada para este inimigo (editável: troque por uma cena própria).
 @export var cena: PackedScene
 

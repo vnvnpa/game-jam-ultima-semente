@@ -14,6 +14,8 @@ extends Node
 @export var wave_interval: float = 3.5
 @export var wave_size: int = 2
 @export var reward_biomass: int = 20
+## Teto do multiplicador de tamanho das ondas (cresce 25% por mecanismo ativado).
+@export var growth_max: float = 3.0
 
 var run: Run = null
 var active: Interactable = null
@@ -95,7 +97,7 @@ func _physics_process(delta: float) -> void:
 	wave_t -= delta
 	if wave_t <= 0.0:
 		wave_t = wave_interval
-		var growth: float = 1.0 + 0.25 * float(activated.size())
+		var growth: float = minf(1.0 + 0.25 * float(activated.size()), growth_max)
 		var n: int = roundi(float(wave_size) * run.state.stat("event_size_mult") * growth)
 		run.director.spawn_group(maxi(1, n), 260.0, 520.0)
 	if progress >= activation_time:

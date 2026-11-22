@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/ui/main_menu.tscn" id="2_main_menu"]
@@ -11,6 +11,11 @@
 [ext_resource type="PackedScene" path="res://scenes/world/run.tscn" id="9_run"]
 [ext_resource type="PackedScene" path="res://scenes/world/garden_run.tscn" id="10_garden_run"]
 [ext_resource type="PackedScene" path="res://scenes/world/heart_run.tscn" id="97_heart_run"]
+[ext_resource type="PackedScene" path="res://scenes/ui/mode_menu.tscn" id="98_mode_menu"]
+[ext_resource type="PackedScene" path="res://scenes/world/fun_infinite_run.tscn" id="100_fun_infinite"]
+[ext_resource type="PackedScene" path="res://scenes/world/fun_horde_run.tscn" id="101_fun_horde"]
+[ext_resource type="PackedScene" path="res://scenes/world/fun_gears_run.tscn" id="102_fun_gears"]
+[ext_resource type="PackedScene" path="res://scenes/world/fun_bosses_run.tscn" id="103_fun_bosses"]
 
 [node name="Main" type="Node"]
 process_mode = 3
@@ -25,6 +30,11 @@ loading_scene = ExtResource("8_loading_sc")
 run_scene = ExtResource("9_run")
 garden_run_scene = ExtResource("10_garden_run")
 heart_run_scene = ExtResource("97_heart_run")
+mode_menu_scene = ExtResource("98_mode_menu")
+fun_infinite_scene = ExtResource("100_fun_infinite")
+fun_horde_scene = ExtResource("101_fun_horde")
+fun_gears_scene = ExtResource("102_fun_gears")
+fun_bosses_scene = ExtResource("103_fun_bosses")
 
 [node name="Ui" type="CanvasLayer" parent="."]
 layer = 5

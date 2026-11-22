@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/entities/enemy.tscn" id="2_scene"]
+[ext_resource type="SpriteFrames" path="res://assets/art/frames/broto.tres" id="3_frames"]
+
+[resource]
+script = ExtResource("1_script")
+id = "broto_voraz"
+nome = "Broto Voraz"
+descricao = "Frágil, rápido e sempre em bando. É o único que atravessa os bolsões de ar. Se grudar em você, prende seus movimentos por 0,8 s: mate-o, use o Pulso ou a Ruptura (Q) para se soltar."
+comportamento = "broto"
+vida_maxima = 8.0
+dano = 2.5
+velocidade = 118.0
+experiencia = 1
+biomassa_minima = 0
+biomassa_maxima = 0
+raio = 7.0
+cor = Color(0.6, 0.85, 0.3, 1.0)
+cor_detalhe = Color(1.0, 0.9, 0.4, 1.0)
+intervalo_ataque = 2.5
+alcance_preferido = 0.0
+parametro_a = 0.8
+parametro_b = 0.0
+entra_em_bolsao = true
+grupo_min = 5
+grupo_max = 8
+max_vivos = 28
+limite_escala_vida = 1.6
+cena = ExtResource("2_scene")
+frames = ExtResource("3_frames")

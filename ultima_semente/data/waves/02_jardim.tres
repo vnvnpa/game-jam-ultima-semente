@@ -32,7 +32,8 @@ pesos = {
 "larva_fertil": 45,
 "cortarraiz": 25,
 "flor_ruptura": 20,
-"esporideo": 10
+"esporideo": 10,
+"broto_voraz": 4
 }
 lote = 1
 max_elites = 1
@@ -46,7 +47,8 @@ pesos = {
 "cortarraiz": 20,
 "flor_ruptura": 16,
 "esporideo": 12,
-"casca_tumulo": 12
+"casca_tumulo": 12,
+"broto_voraz": 6
 }
 lote = 2
 max_elites = 2
@@ -61,7 +63,8 @@ pesos = {
 "flor_ruptura": 14,
 "esporideo": 10,
 "casca_tumulo": 12,
-"parasita_sinal": 10
+"parasita_sinal": 10,
+"broto_voraz": 7
 }
 lote = 2
 max_elites = 3
@@ -76,7 +79,8 @@ pesos = {
 "flor_ruptura": 14,
 "esporideo": 10,
 "casca_tumulo": 12,
-"parasita_sinal": 10
+"parasita_sinal": 10,
+"broto_voraz": 7
 }
 lote = 2
 max_elites = 3
@@ -102,3 +106,5 @@ elite_espera_cheio = 20.0
 elite_dist_min = 350.0
 elite_dist_max = 650.0
 elite_ids = ["blindada", "veloz", "explosiva", "regenerante"]
+bolsao_intervalo = 9.0
+bolsao_bando = 5

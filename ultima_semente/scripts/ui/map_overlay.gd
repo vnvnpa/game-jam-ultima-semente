@@ -13,11 +13,18 @@ const LEVEL_TITLES: Dictionary = {
 	"garden": "MAPA — SANTUÁRIO DO ÚLTIMO JARDIM",
 	"heart": "MAPA — CORAÇÃO DE NYMARA",
 }
-const BOSS_LABELS: Dictionary = {"region": "Guardião", "garden": "Jardineiro", "heart": "Núcleo"}
+const MODE_TITLES: Dictionary = {
+	"infinite": "MAPA — MODO INFINITO",
+	"horde": "MAPA — MODO HORDA",
+	"gears": "MAPA — MODO ENGRENAGENS",
+	"bosses": "MAPA — ARENA DOS CHEFES",
+}
+const BOSS_LABELS: Dictionary = {"region": "Guardião", "garden": "Jardineiro", "heart": "Núcleo", "arena": "Arena"}
 const LEGEND: Dictionary = {
 	"region": ["Laranja: você   Azul: ar pressurizado   Magenta: zona contaminada", "Rosa: ninho   Roxo: ruína   Roxo escuro: muralha"],
 	"garden": ["Laranja: você   Azul: ar pressurizado   Magenta: zona contaminada", "Dourado: mecanismo (verde = ativo)   Roxo: registro   Roxo escuro: muralha"],
 	"heart": ["Laranja: você   Azul: Câmara de Acesso (ar seguro)", "Vermelho: estrutura do Núcleo   Roxo: registro"],
+	"arena": ["Laranja: você   Azul: Posto da Arena (ar seguro e terminal)", "Círculo roxo: arena dos chefes (desperta ao se aproximar)"],
 }
 
 var run: Run = null
@@ -55,7 +62,7 @@ func _draw() -> void:
 	var s: float = MAP_W / WorldLayout.WORLD_RECT.size.x
 	draw_style_box(UIKit.get_theme().get_stylebox(&"panel", &"ModalPanel"), Rect2(origin - Vector2(26, 54), Vector2(MAP_W + 52, MAP_H + 118)))
 	var font: Font = UIKit.font()
-	draw_string(font, origin + Vector2(0, -16), "%s — [%s] fechar" % [str(LEVEL_TITLES.get(run.level_id, "MAPA DE NYMARA")), GameManager.key_text("map")], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.COL_ACCENT)
+	draw_string(font, origin + Vector2(0, -16), "%s — [%s] fechar" % [str(MODE_TITLES.get(run.game_mode, LEVEL_TITLES.get(run.level_id, "MAPA DE NYMARA"))), GameManager.key_text("map")], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.COL_ACCENT)
 	# regiões
 	for rg in WorldLayout.regions:
 		var rz: RegionZone = rg

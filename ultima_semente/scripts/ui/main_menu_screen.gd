@@ -25,8 +25,6 @@ var _logo_t: float = 0.0
 @onready var notice_label: Label = %NoticeLabel
 @onready var version_label: Label = %VersionLabel
 @onready var play_button: Button = %PlayButton
-@onready var garden_button: Button = %GardenButton
-@onready var heart_button: Button = %HeartButton
 @onready var lab_button: Button = %LabButton
 @onready var codex_button: Button = %CodexButton
 @onready var settings_button: Button = %SettingsButton
@@ -46,16 +44,12 @@ func _ready() -> void:
 	version_label.text = "v%s  •  Criado por %s" % [GameConfig.GAME_VERSION, GameConfig.CREATOR]
 	quit_button.visible = not GameManager.is_web()
 	_bind(play_button, "play")
-	garden_button.visible = SaveManager.is_garden_unlocked()
-	_bind(garden_button, "garden")
-	heart_button.visible = SaveManager.is_heart_unlocked()
-	_bind(heart_button, "heart")
 	_bind(lab_button, "lab")
 	_bind(codex_button, "codex")
 	_bind(settings_button, "settings")
 	_bind(credits_button, "credits")
 	_bind(quit_button, "quit")
-	for b in [play_button, garden_button, heart_button, lab_button, codex_button, settings_button, credits_button, quit_button]:
+	for b in [play_button, lab_button, codex_button, settings_button, credits_button, quit_button]:
 		_make_selectable(b)
 	play_button.call_deferred("grab_focus")
 	UIKit.wire_buttons(self)

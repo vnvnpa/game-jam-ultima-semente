@@ -12,6 +12,10 @@ var low_alerted: bool = false
 var crit_alerted: bool = false
 var beep_t: float = 0.0
 var suffocation_t: float = 0.0
+## Bolha com Broto Voraz dentro: a recarga de oxigênio cai para esta fração.
+@export var contested_recharge: float = 0.3
+var contested: bool = false
+var _contest_t: float = 0.0
 
 
 func setup(r: Run) -> void:
@@ -50,10 +54,15 @@ func _physics_process(delta: float) -> void:
 		return
 	var st: RunState = run.state
 	zone = WorldLayout.zone_status(run.player.global_position)
+	_contest_t -= delta
+	if _contest_t <= 0.0:
+		_contest_t = 0.25
+		contested = zone == "pressurizado" and WorldLayout.safe_contested(run.player.global_position, run.enemies)
 	if zone == "hostil":
 		o2 = maxf(0.0, o2 - 1.0 * st.stat("o2_use_mult") * delta)
 	elif zone == "pressurizado":
-		o2 = minf(max_o2, o2 + (max_o2 / 6.0) * st.stat("o2_recover_mult") * delta)
+		var recharge: float = contested_recharge if contested else 1.0
+		o2 = minf(max_o2, o2 + (max_o2 / 6.0) * st.stat("o2_recover_mult") * recharge * delta)
 	else:
 		o2 = minf(max_o2, o2 + 5.0 * st.stat("o2_recover_mult") * delta)
 	var r: float = ratio()

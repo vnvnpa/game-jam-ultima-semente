@@ -14,6 +14,8 @@ var timer: float = 1.0
 var elites_spawned: int = 0
 var next_elite_time: float = 390.0
 var event_boost: int = 0
+## Contagem para o próximo bando enviado atrás de quem se esconde no bolsão de ar.
+var pocket_t: float = 0.0
 ## id do WaveProfile usado por esta fase (ex.: "floresta", "jardim").
 @export var profile_id: String = "floresta"
 ## Fases dedicadas começam como se já tivessem passado `time_offset` segundos
@@ -30,6 +32,7 @@ func setup(r: Run) -> void:
 		push_error("SpawnDirector: perfil '%s' não encontrado." % profile_id)
 		profile = WaveProfile.new()
 	next_elite_time = first_elite_time - run.state.stat("elite_time_shift")
+	pocket_t = profile.bolsao_intervalo
 
 
 func _t() -> float:
@@ -120,20 +123,39 @@ func find_spawn_pos(radius: float, dmin: float = -1.0, dmax: float = -1.0) -> Ve
 	return INVALID_POS
 
 
-func spawn_group(count: int, dmin: float, dmax: float) -> int:
+## `room` limita quantos inimigos o conjunto pode criar (bandos contam por inimigo).
+func spawn_group(count: int, dmin: float, dmax: float, room: int = 9999) -> int:
 	var t: float = _t()
 	var made: int = 0
 	for i in count:
-		if run.regular_enemy_count() >= profile.limite_maximo:
+		var free: int = mini(profile.limite_maximo - run.regular_enemy_count(), room - made)
+		if free <= 0:
 			break
 		var id: String = pick_type(t)
 		var data: EnemyData = GameData.enemies[id]
 		var pos: Vector2 = find_spawn_pos(data.raio, dmin, dmax)
 		if pos == INVALID_POS:
 			continue
-		run.spawn_enemy(id, pos, hp_scale(t))
-		made += 1
+		if data.grupo_max > 1:
+			var n: int = mini(randi_range(data.grupo_min, data.grupo_max), free)
+			made += run.spawn_pack(id, pos, n, 46.0, hp_scale(t), false).size()
+		else:
+			run.spawn_enemy(id, pos, hp_scale(t))
+			made += 1
 	return made
+
+
+## Só o Broto Voraz atravessa a bolha: quem se esconde nela recebe um bando atrás de si.
+func _spawn_pocket_pack() -> void:
+	var data: EnemyData = GameData.enemies.get("broto_voraz")
+	if data == null:
+		return
+	var pos: Vector2 = find_spawn_pos(data.raio, profile.dist_min, profile.dist_min + 160.0)
+	if pos == INVALID_POS:
+		return
+	var made: Array = run.spawn_pack("broto_voraz", pos, profile.bolsao_bando, 46.0, hp_scale(_t()), false)
+	if not made.is_empty():
+		run.notify("Brotos Vorazes atravessam a bolha!", UIKit.COL_WARN, "alert")
 
 
 func spawn_elite() -> bool:
@@ -171,7 +193,14 @@ func _physics_process(delta: float) -> void:
 		if room > 0:
 			var st: WaveStage = _stage(t)
 			var batch: int = st.lote if st != null else 1
-			spawn_group(mini(batch, room), profile.dist_min, profile.dist_max)
+			spawn_group(mini(batch, room), profile.dist_min, profile.dist_max, room)
+	if profile.bolsao_intervalo > 0.0 and WorldLayout.in_safe(run.player.global_position):
+		pocket_t -= delta
+		if pocket_t <= 0.0:
+			pocket_t = profile.bolsao_intervalo
+			_spawn_pocket_pack()
+	else:
+		pocket_t = profile.bolsao_intervalo
 	var rt: float = run.state.run_time
 	if rt >= next_elite_time and not run.boss_active:
 		if elite_count() < max_elites(t):

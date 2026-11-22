@@ -213,19 +213,41 @@ def place_caches(lay, spots, values, rnd):
 
 
 def inter_blocks(path, positions):
+    """Reaproveita as propriedades dos Interactables do arquivo; mecanismos extras (modo Engrenagens)
+    são clones de "Mecanismo1" com ref_id e nome próprios."""
     blocks = {n: p for n, p in read_blocks(path, "Interactables")}
-    return [(n, blocks[n], pos) for n, pos in positions.items()]
+    out = []
+    for n, pos in positions.items():
+        if n in blocks:
+            out.append((n, blocks[n], pos))
+        elif n.startswith("Mecanismo"):
+            num = n[len("Mecanismo"):]
+            props = dict(blocks["Mecanismo1"])
+            props["ref_id"] = '"mec_%s"' % num
+            props["display_name"] = '"Engrenagem %s"' % num
+            out.append((n, props, pos))
+        else:
+            raise KeyError(n)
+    return out
 
 
 # ====================================================================== SANTUÁRIO DO ÚLTIMO JARDIM
-def build_garden():
-    lay = Layout(2026)
+GEARS_EXTRA = {"Mecanismo4": (1150, 2250), "Mecanismo5": (300, 1450), "Mecanismo6": (1250, 900), "Mecanismo7": (2000, 1250),
+               "Mecanismo8": (2900, 800), "Mecanismo9": (3300, 2300), "Mecanismo10": (2650, 1900), "Mecanismo11": (1750, 1800), "Mecanismo12": (3250, 1700)}
+
+
+def build_garden(gears=False):
+    """gears=True gera scenes/world/gears_map.tscn: o mesmo Jardim, com 12 engrenagens (modo Diversão)."""
+    lay = Layout(2026 if not gears else 2027)
     path = os.path.join(SC, "garden_map.tscn")
+    out_path = os.path.join(SC, "gears_map.tscn" if gears else "garden_map.tscn")
     inter_pos = {
         "TerminalEclusa": (490, 1900), "TerminalEstufa": (1420, 1500),
         "Mecanismo1": (650, 1000), "Mecanismo2": (2300, 2150), "Mecanismo3": (3100, 1250),
         "RuinaJardimA": (1000, 1850), "VozDaRede": (2250, 1000), "TerminalInterior": (3000, 250),
     }
+    if gears:
+        inter_pos.update(GEARS_EXTRA)
     inter = inter_blocks(path, inter_pos)
     stations = [("Eclusa", 400, 1900, "eclusa", "Eclusa de Entrada", 170), ("Estufa", 1350, 1500, "estufa", "Estufa Segura", 120),
                 ("Bolsao1", 2650, 1500, "bolsao1", "Bolsão de Ar", 100), ("Bolsao2", 1950, 2050, "bolsao2", "Bolsão de Ar", 100)]
@@ -264,6 +286,11 @@ def build_garden():
         for k in range(5):
             a = k * math.tau / 5 + 0.4
             lay.add("pillar", mx + math.cos(a) * 170, my + math.sin(a) * 170, gap=4)
+    if gears:   # engrenagens extras: pequeno círculo de pilares em volta de cada uma
+        for (mx, my) in GEARS_EXTRA.values():
+            for k in range(4):
+                a = k * math.tau / 4 + 0.6
+                lay.add("pillar", mx + math.cos(a) * 150, my + math.sin(a) * 150, gap=4)
     lay.cluster("crystal", 3050, 1050, 5, 90); lay.cluster("crystal", 3350, 1480, 5, 90); lay.cluster("crystal", 1900, 2330, 4, 80)
     lay.cluster("crystal", 2600, 2420, 4, 90); lay.cluster("crystal", 3350, 2350, 4, 90)
     lay.scatter("pillar", 8, (1550, 700, 3500, 2500))
@@ -291,8 +318,8 @@ def build_garden():
                 stations=stations,
                 walls=[dict(name="WallWest", x=850, y=640, w=1700, h=36), dict(name="WallEast", x=2750, y=640, w=1700, h=36)],
                 gate=(1800, 640, False), obs=lay.obs, caches=caches, inter=inter, arena=arena)
-    emit(spec, path)
-    print("garden:", len(lay.obs), "obstáculos,", len(caches), "caches")
+    emit(spec, out_path)
+    print("gears:" if gears else "garden:", len(lay.obs), "obstáculos,", len(caches), "caches,", sum(1 for i in inter if i[0].startswith("Mecanismo")), "mecanismos")
 
 
 # ====================================================================== CORAÇÃO DE NYMARA
@@ -353,6 +380,37 @@ def build_heart():
     print("heart:", len(lay.obs), "obstáculos,", len(caches), "caches")
 
 
+# ====================================================================== ARENA DOS CHEFES (Diversão)
+def build_arena():
+    lay = Layout(5151)
+    path = os.path.join(SC, "arena_map.tscn")
+    stations = [("Posto", 1800, 2000, "posto", "Posto da Arena", 150)]
+    arena = (1800, 1000, {"ring_radius": "380.0", "trigger_radius": "620.0"})
+    inter = [("TerminalArena", {"kind": '"shop"', "ref_id": '"arena"', "display_name": '"Terminal de Suprimentos — Posto da Arena"'}, (1890, 2000))]
+    lay.keep_free(1800, 2060, 120)
+    lay.keep_free(1800, 2000, 195)
+    lay.keep_free(1890, 2000, 80)
+    lay.keep_free(arena[0], arena[1], 450)
+    for t in range(0, 6):                       # corredor do posto até a arena
+        lay.keep_free(1800, 1500 + t * 90, 90)
+    for k in range(32):                         # anel de colunas e cristais em volta da arena
+        a = k * math.tau / 32
+        rr = 480 + (k % 3) * 36
+        lay.add("pillar" if k % 2 == 0 else "crystal", arena[0] + math.cos(a) * rr, arena[1] + math.sin(a) * rr, gap=2)
+    lay.scatter("pillar", 16, (150, 150, 3450, 2450))
+    lay.scatter("crystal", 16, (150, 150, 3450, 2450))
+    lay.scatter("planter", 6, (150, 150, 3450, 2450))
+    caches = place_caches(lay, [(700, 600, 80), (2900, 600, 80), (700, 2000, 80), (2900, 2000, 80), (1800, 400, 80), (1300, 1700, 70)], [9, 9, 9, 9, 10, 8], lay.rnd)
+    spec = dict(decor="decor.png", default_source=2, decor_count=80,
+                biomes={"Arena dos Chefes": 2}, decor_kinds={"Arena dos Chefes": "[2, 2, 3]"},
+                regions=[dict(node="Arena", name="Arena dos Chefes", rect=(0, 0, 3600, 2600), color="0.2, 0.23, 0.22, 1.0")],
+                hostile=[], stations=stations, walls=[], gate=(1800, -300, True), obs=lay.obs, caches=caches, inter=inter, arena=arena)
+    emit(spec, path)
+    print("arena:", len(lay.obs), "obstáculos,", len(caches), "caches")
+
+
 if __name__ == "__main__":
     build_garden()
+    build_garden(gears=True)
     build_heart()
+    build_arena()

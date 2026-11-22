@@ -117,8 +117,12 @@ func refresh(r: Run) -> void:
 		zone_label.text = "ZONA CONTAMINADA — oxigênio em consumo"
 		zone_label.add_theme_color_override("font_color", UIKit.COL_BAD)
 	elif ox.zone == "pressurizado":
-		zone_label.text = "Ar pressurizado — recarregando"
-		zone_label.add_theme_color_override("font_color", UIKit.COL_NUC)
+		if ox.contested:
+			zone_label.text = "Ar pressurizado COMPROMETIDO — Brotos dentro, recarga lenta"
+			zone_label.add_theme_color_override("font_color", UIKit.COL_WARN)
+		else:
+			zone_label.text = "Ar pressurizado — recarregando"
+			zone_label.add_theme_color_override("font_color", UIKit.COL_NUC)
 	else:
 		zone_label.text = "Ar respirável"
 		zone_label.add_theme_color_override("font_color", UIKit.COL_DIM)

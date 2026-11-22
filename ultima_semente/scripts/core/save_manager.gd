@@ -9,6 +9,8 @@ signal data_changed
 const SAVE_PATH: String = "user://ultima_semente_save.json"
 const BACKUP_PATH: String = "user://ultima_semente_save.bak"
 const SAVE_VERSION: int = 1
+## Modos de Diversão (fora da história): só guardam recordes próprios.
+const FUN_MODES: Array = ["infinite", "horde", "gears", "bosses"]
 const MAX_NUCLEI: int = 9999
 
 var data: Dictionary = {}
@@ -33,6 +35,7 @@ static func default_data() -> Dictionary:
 		"garden_unlocked": false,
 		"heart_unlocked": false,
 		"last_ending": "",
+		"fun": {},
 		"stats": {
 			"runs": 0, "deaths": 0, "extractions": 0, "victories": 0, "abandons": 0,
 			"kills": 0, "best_time": 0.0, "total_time": 0.0, "bosses_defeated": 0,
@@ -108,6 +111,7 @@ func _sanitize(raw: Dictionary) -> Dictionary:
 	d["garden_unlocked"] = bool(raw.get("garden_unlocked", false)) if typeof(raw.get("garden_unlocked", false)) == TYPE_BOOL else false
 	d["heart_unlocked"] = bool(raw.get("heart_unlocked", false)) if typeof(raw.get("heart_unlocked", false)) == TYPE_BOOL else false
 	d["last_ending"] = str(raw.get("last_ending", "")) if typeof(raw.get("last_ending", "")) == TYPE_STRING else ""
+	d["fun"] = _sanitize_fun(raw.get("fun", {}))
 	var base_stats: Dictionary = d["stats"]
 	var raw_stats: Variant = raw.get("stats", {})
 	if typeof(raw_stats) == TYPE_DICTIONARY:
@@ -370,6 +374,64 @@ func is_heart_unlocked() -> bool:
 
 func is_garden_unlocked() -> bool:
 	return bool(data.get("garden_unlocked", false))
+
+
+# ------------------------------------------- recordes da Diversão
+func _sanitize_fun(raw_fun: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if typeof(raw_fun) != TYPE_DICTIONARY:
+		return out
+	for m in FUN_MODES:
+		var fe: Variant = raw_fun.get(m)
+		if typeof(fe) != TYPE_DICTIONARY:
+			continue
+		out[m] = {
+			"runs": clampi(_to_int(fe.get("runs", 0)), 0, 999999),
+			"clears": clampi(_to_int(fe.get("clears", 0)), 0, 999999),
+			"best_score": clampi(_to_int(fe.get("best_score", 0)), 0, 99999999),
+			"best_kills": clampi(_to_int(fe.get("best_kills", 0)), 0, 99999999),
+			"best_time": clampf(_to_float(fe.get("best_time", 0.0)), 0.0, 9999999.0),
+			"best_clear_time": clampf(_to_float(fe.get("best_clear_time", 0.0)), 0.0, 9999999.0),
+		}
+	return out
+
+
+## Recordes de um modo de Diversão (zeros se ainda não jogado).
+func fun_stats(mode: String) -> Dictionary:
+	var out: Dictionary = {"runs": 0, "clears": 0, "best_score": 0, "best_kills": 0, "best_time": 0.0, "best_clear_time": 0.0}
+	var all: Variant = data.get("fun", {})
+	if typeof(all) == TYPE_DICTIONARY and (all as Dictionary).has(mode):
+		var e: Dictionary = (all as Dictionary)[mode]
+		for k in out:
+			if e.has(k):
+				out[k] = e[k]
+	return out
+
+
+## Registra o fim de uma partida de Diversão. NÃO mexe em Núcleos, desbloqueios nem estatísticas
+## da história. Marca summary["new_record"] se a pontuação superou um recorde anterior.
+func record_fun_run(summary: Dictionary) -> void:
+	var mode: String = str(summary.get("game_mode", ""))
+	if not FUN_MODES.has(mode):
+		return
+	var e: Dictionary = fun_stats(mode)
+	var prev_score: int = int(e["best_score"])
+	var score: int = int(summary.get("score", 0))
+	var t: float = float(summary.get("time", 0.0))
+	e["runs"] = int(e["runs"]) + 1
+	e["best_score"] = maxi(prev_score, score)
+	e["best_kills"] = maxi(int(e["best_kills"]), int(summary.get("kills", 0)))
+	e["best_time"] = maxf(float(e["best_time"]), t)
+	if bool(summary.get("cleared", false)):
+		e["clears"] = int(e["clears"]) + 1
+		var bc: float = float(e["best_clear_time"])
+		if bc <= 0.0 or t < bc:
+			e["best_clear_time"] = t
+	summary["new_record"] = prev_score > 0 and score > prev_score
+	var all: Dictionary = data["fun"]
+	all[mode] = e
+	save_game()
+	data_changed.emit()
 
 
 # --------------------------------------------------- estatísticas

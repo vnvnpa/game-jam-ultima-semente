@@ -11,10 +11,14 @@ signal request_heart
 
 const EXTRACT_UNLOCK_TIME: float = 600.0
 const EXTRACT_HOLD_TIME: float = 2.0
+const FUN_RESULT_SCENE: PackedScene = preload("res://scenes/ui/fun_result_screen.tscn")
 
 @export_group("Regras da expedição")
 ## "region" (expedição principal) ou "garden" (Santuário do Último Jardim).
 @export var level_id: String = "region"
+## "story" (campanha) ou um modo de Diversão: "infinite", "horde", "gears", "bosses" (ver FunMode).
+## Fora da história não há Núcleos, desbloqueios nem estatísticas da campanha.
+@export var game_mode: String = "story"
 ## Id (em data/enemies) do chefe que desperta na arena.
 @export var boss_id: String = "guardiao_raizes"
 ## Registro narrativo concedido ao iniciar ("" = nenhum).
@@ -58,6 +62,7 @@ var modal_node: Control = null
 var extract_hold: float = 0.0
 var nearest: Interactable = null
 var objectives: GardenObjectives = null
+var fun: FunMode = null
 var summary: Dictionary = {}
 var final_choice: String = ""
 var _in_explosion: bool = false
@@ -102,6 +107,9 @@ func _ready() -> void:
 	if objectives != null:
 		objectives.setup(self)
 	_bind_scene_actors()
+	fun = get_node_or_null("%FunMode") as FunMode
+	if fun != null:
+		fun.setup(self)
 	var reticle: AimReticle = AimReticle.new()
 	world.add_child(reticle)
 	reticle.setup(self)
@@ -195,6 +203,8 @@ func decoy_active() -> bool:
 
 ## Texto do objetivo atual para o HUD.
 func objective_text() -> String:
+	if fun != null:
+		return fun.objective_text()
 	if level_id == "heart":
 		return _heart_objective()
 	if objectives != null:
@@ -232,6 +242,8 @@ func spawn_enemy(id: String, pos: Vector2, hp_mult: float = 1.0, modifier: Strin
 	var data: EnemyData = GameData.enemies.get(id)
 	if data == null:
 		return null
+	if data.limite_escala_vida > 0.0:
+		hp_mult = minf(hp_mult, data.limite_escala_vida)
 	var scn: PackedScene = data.cena
 	if scn == null:
 		scn = boss_scene if data.comportamento == "chefe" else enemy_scene
@@ -244,6 +256,49 @@ func spawn_enemy(id: String, pos: Vector2, hp_mult: float = 1.0, modifier: Strin
 		e.knock_mult = 0.0
 	enemies.append(e)
 	return e
+
+
+## Quantos inimigos vivos deste tipo existem agora.
+func count_alive(id: String) -> int:
+	var n: int = 0
+	for e in enemies:
+		if not is_instance_valid(e):
+			continue
+		var en: Enemy = e
+		if en.alive and en.data != null and en.data.id == id:
+			n += 1
+	return n
+
+
+## Bando de inimigos do mesmo tipo (ex.: Brotos Vorazes) em volta de `center`.
+## Respeita `max_vivos` do tipo. `summoned` = invocado por chefe: não rende XP nem Biomassa (sem farm).
+func spawn_pack(id: String, center: Vector2, count: int, spread: float, hp_mult: float = 1.0, summoned: bool = false) -> Array:
+	var made: Array = []
+	var data: EnemyData = GameData.enemies.get(id)
+	if data == null or count <= 0:
+		return made
+	var n: int = count
+	if data.max_vivos > 0:
+		n = mini(n, data.max_vivos - count_alive(id))
+	for i in n:
+		var pos: Vector2 = center
+		var found: bool = false
+		for k in 6:
+			pos = center + Vector2.from_angle(randf() * TAU) * randf_range(0.0, spread)
+			if is_free_spot(pos, data.raio):
+				found = true
+				break
+		if not found:
+			continue
+		var e: Enemy = spawn_enemy(id, pos, hp_mult)
+		if e == null:
+			continue
+		if summoned:
+			e.xp_value = 0
+			e.bio_min = 0
+			e.bio_max = 0
+		made.append(e)
+	return made
 
 
 ## Cria um projétil a partir da cena configurada (ainda sem adicionar à árvore).
@@ -490,19 +545,39 @@ func _on_nest_killed() -> void:
 		notify("A Barreira de Raízes do Santuário se abriu!", UIKit.COL_NUC, "mutation")
 
 
-func _spawn_boss() -> void:
+## Desperta um chefe na arena (`id` vazio = o chefe da fase). Retorna false se não foi possível.
+func spawn_boss(id: String = "") -> bool:
 	if WorldLayout.boss_arena == null:
-		return
-	boss = spawn_enemy(boss_id, WorldLayout.boss_arena.global_position, 1.0)
+		return false
+	boss = spawn_enemy(id if id != "" else boss_id, WorldLayout.boss_arena.global_position, 1.0)
 	if boss == null:
-		return
+		return false
 	boss_active = true
 	boss_immune_time = 2.0
 	notify("%s desperta!" % boss.data.nome, UIKit.COL_BAD, "boss")
 	shake(6.0)
+	return true
+
+
+## Chefe derrotado nos modos de Diversão: sem Núcleos nem fim de fase; o FunMode decide o que vem a seguir.
+func _on_fun_boss_killed() -> void:
+	boss_active = false
+	var dead_boss: Enemy = boss
+	boss = null
+	notify("%s caiu!" % (dead_boss.data.nome if dead_boss != null else "O chefe"), UIKit.COL_GOOD, "victory")
+	for e in enemies.duplicate():
+		if is_instance_valid(e):
+			var en: Enemy = e
+			if en.alive and not en.is_boss and en.data.comportamento != "ninho":
+				en.die()
+	if fun != null:
+		fun.on_boss_killed(dead_boss)
 
 
 func _on_boss_killed() -> void:
+	if game_mode != "story":
+		_on_fun_boss_killed()
+		return
 	boss_active = false
 	state.boss_defeated = true
 	# Recompensa de chefe: creditada UMA única vez, imediatamente (GDD 21.5).
@@ -541,10 +616,12 @@ func _physics_process(delta: float) -> void:
 	_update_buffs(delta)
 	if boss_immune_time > 0.0:
 		boss_immune_time = maxf(0.0, boss_immune_time - delta)
+	if fun != null:
+		fun.tick(delta)
 	var arena: BossArena = WorldLayout.boss_arena
-	if boss == null and not state.boss_defeated and map.gate.is_open and arena != null:
+	if game_mode == "story" and boss == null and not state.boss_defeated and map.gate.is_open and arena != null:
 		if player.global_position.distance_to(arena.global_position) < arena.trigger_radius:
-			_spawn_boss()
+			spawn_boss()
 	if boss_death_timer > 0.0:
 		boss_death_timer -= delta
 		if boss_death_timer <= 0.0:
@@ -658,7 +735,7 @@ func _read_poi(it: Interactable) -> void:
 		state.discovered_pois.append(it.ref_id)
 		if SaveManager.add_record(rec_id):
 			state.records_found.append(rec_id)
-		if claim != "":
+		if claim != "" and game_mode == "story":
 			if SaveManager.claim_once(claim, 1):
 				state.nuclei_gained += 1
 				AudioManager.play_sfx("nucleus")
@@ -789,8 +866,14 @@ func end_run(reason: String) -> void:
 		"level_id": level_id,
 		"ending": final_choice,
 		"mechanisms": objectives.activated_count() if objectives != null else 0,
+		"game_mode": game_mode,
 	}
-	SaveManager.record_run(summary)
+	if game_mode == "story":
+		SaveManager.record_run(summary)
+	else:
+		if fun != null:
+			summary.merge(fun.build_summary(reason), true)
+		SaveManager.record_fun_run(summary)
 	AudioManager.set_combat_intensity(0.0)
 	if modal_node != null and is_instance_valid(modal_node):
 		modal_node.queue_free()
@@ -804,6 +887,9 @@ func end_run(reason: String) -> void:
 	if reason == "abandon":
 		get_tree().paused = false
 		request_menu.emit()
+		return
+	if game_mode != "story":
+		_show_fun_result(bool(summary.get("cleared", false)))
 		return
 	if reason == "victory":
 		AudioManager.play_sfx("victory")
@@ -830,6 +916,15 @@ func end_run(reason: String) -> void:
 		g.menu_pressed.connect(_go_menu)
 
 
+func _show_fun_result(cleared: bool) -> void:
+	AudioManager.play_sfx("victory" if cleared else "gameover")
+	var f: FunResultScreen = FUN_RESULT_SCENE.instantiate() as FunResultScreen
+	ui_layer.add_child(f)
+	f.setup(summary)
+	f.restart_pressed.connect(_go_restart)
+	f.menu_pressed.connect(_go_menu)
+
+
 func _abandon() -> void:
 	end_run("abandon")
 
@@ -843,7 +938,7 @@ func _go_menu() -> void:
 func open_decision(heart: Enemy) -> bool:
 	if ended:
 		return true
-	if decision_scene == null:
+	if decision_scene == null or game_mode != "story":
 		_on_decision_chosen("restaurar", heart)
 		return true
 	if modal != "":

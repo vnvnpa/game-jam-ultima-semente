@@ -26,3 +26,7 @@ extends Resource
 @export var elite_dist_max: float = 650.0
 ## ids de EliteModifier sorteados para as Anomalias.
 @export var elite_ids: Array = []
+## Pressão no bolsão de ar: só o Broto Voraz atravessa a bolha. Enquanto o jogador está dentro de uma
+## bolha, a cada tantos segundos um bando de Brotos é enviado atrás dele (0 = desligado, como na Floresta).
+@export var bolsao_intervalo: float = 0.0
+@export var bolsao_bando: int = 6

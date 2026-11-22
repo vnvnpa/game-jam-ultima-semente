@@ -9,7 +9,10 @@ Marque cada item ao testar. Tudo aqui exige abrir o projeto na Godot 4.7.x; as c
 - [ ] `python3 tools/check_scripts.py <caminho da Godot>` sem scripts com erro.
 
 ## 1. Expedição (Floresta / Bacia / Santuário das Raízes)
-- [ ] Menu → Nova Expedição; Kael anda, mira com o mouse, a arma dispara sozinha.
+- [ ] Menu → Jogar abre 3 botões (Modo História, Diversão, Voltar); Esc/B também volta. Modo História lista as 3 fases (Santuário e Coração bloqueados até liberar); Diversão mostra 4 modos jogáveis (Infinito, Horda, Engrenagens, Chefes), cada um com o recorde depois de jogar.
+- [ ] Diversão: nenhum modo dá Núcleos nem altera o Modo História; derrota/vitória mostram a tela de resultado com pontuação; "Jogar de novo" reinicia o mesmo modo.
+- [ ] Horda vence aos 10:00; Engrenagens vence ao ativar 12; Chefes: 3 chefes em sequência com Posto de reposição; Infinito pode extrair na nave após 10:00.
+- [ ] Menu → Jogar → Modo História → Floresta do Despertar; Kael anda, mira com o mouse, a arma dispara sozinha.
 - [ ] Primeira mutação em até ~2 min; cartas legíveis; teclas 1/2/3 e clique funcionam.
 - [ ] Espaço (Pulso), Q (Ruptura), R (Emergência, comprado), F (Nuvem, depois de escolher a mutação).
 - [ ] Oxigênio só cai nas zonas magenta; recarrega nas estações; alertas e vinheta aparecem.

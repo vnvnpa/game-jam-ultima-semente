@@ -42,11 +42,10 @@ func _behavior(delta: float, dir: Vector2, dist: float, _target: Vector2) -> Vec
 	if roots_t <= 0.0 and not vulnerable:
 		roots_t = 7.0 * fast
 		_pattern_roots()
-	if phase == 2:
-		summon_timer -= delta
-		if summon_timer <= 0.0:
-			summon_timer = 20.0
-			_pattern_summon()
+	summon_timer -= delta
+	if summon_timer <= 0.0:
+		summon_timer = 26.0 if phase == 1 else 18.0
+		_pattern_summon()
 	if dist > 280.0:
 		return _steer(dir) * speed
 	if dist < 150.0:

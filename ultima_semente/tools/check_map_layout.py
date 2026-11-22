@@ -209,6 +209,8 @@ def main():
     check("world_map", (560, 1570))
     check("garden_map", (400, 1970))
     check("heart_map", (500, 1380))
+    check("gears_map", (400, 1970))
+    check("arena_map", (1800, 2060))
     for w in warns:
         print("AVISO:", w)
     for e in errs:

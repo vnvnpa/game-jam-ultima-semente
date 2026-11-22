@@ -141,6 +141,10 @@ func _process(_delta: float) -> bool:
 		for path in ["pause_menu", "lab_screen", "codex_screen", "credits_screen", "settings_panel", "start_screen", "main_menu", "game_over_screen", "loading_screen"]:
 			var n: Node = (load("res://scenes/ui/%s.tscn" % path) as PackedScene).instantiate()
 			root.add_child(n)
+		var mm: ModeMenu = (load("res://scenes/ui/mode_menu.tscn") as PackedScene).instantiate() as ModeMenu
+		root.add_child(mm)
+		mm.setup("TESTE", "sub", [{"id": "a", "label": "A", "hint": "x"}, {"id": "b", "label": "B", "enabled": false}])
+		_check(mm.entry_count() == 2 and mm.enabled_count() == 1, "menu de modos: 2 opções, 1 habilitada")
 		var lu: LevelUpMenu = (load("res://scenes/ui/level_up_menu.tscn") as PackedScene).instantiate() as LevelUpMenu
 		root.add_child(lu)
 		lu.setup(run.state, MutationManager.roll_options(run.state, 3))

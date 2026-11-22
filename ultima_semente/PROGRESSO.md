@@ -1,5 +1,48 @@
 # PROGRESSO — Última Semente
 
+## BROTO VORAZ + bolsões de ar + chefes que invocam (NOVO — não executado na Godot)
+**Substitui o experimento anterior de "bolha aberta"** (os arquivos foram refeitos a partir do original; não sobra `safe_sealed`).
+**Regra dos bolsões:** a bolha continua selada para TODOS os inimigos normais (inclusive cuspes e esporos). **Só o Broto Voraz atravessa** (`EnemyData.entra_em_bolsao`).
+**Broto Voraz** (`data/enemies/13_broto_voraz.tres`, sprite em `assets/art/enemies/broto.png`, gerado por `tools/gen_broto_pixel.py`):
+- 8 de vida (1 espinho), velocidade 118, raio 7, em BANDOS de 5–8 (`grupo_min/max`), no máx. 28 vivos (`max_vivos`), vida das ondas limitada a ×1,6 (`limite_escala_vida`).
+- Ao tocar o Kael, **agarra e o prende por 0,8 s** (`parametro_a`) com dano contínuo 2,5/s cada (`dano`). Depois de soltar, espera 2,5 s (`intervalo_ataque`) para agarrar de novo.
+- Soltam o Kael: matar os Brotos, **Ruptura Celular (Q)**, ou o tempo acabar. Depois de solto, 1,5 s de imunidade a novas agarradas (`Player.latch_grace`; metade disso se solto matando) para evitar prisão eterna.
+- Invocado por chefe: não rende XP nem Biomassa (sem farm). Nas ondas: 1 XP, sem Biomassa.
+**Onde aparece:** Infinito, Horda, Engrenagens e Chefes (Diversão) e, na História, **Santuário (Jardim) e Coração**. A Floresta (fase 1) fica sem Brotos e com bolsões 100% seguros.
+**Pressão no bolsão:** `WaveProfile.bolsao_intervalo/bolsao_bando` — com o Kael dentro de uma bolha, a cada N s um bando de Brotos vai atrás dele (Jardim 9 s/5, Coração 9 s/6, Infinito 8 s/6, Horda 6 s/7; Floresta desligado). Com Broto dentro da bolha, a recarga de O2 cai para 30% (`OxygenManager.contested_recharge`) e o HUD avisa.
+**Chefes:** `Boss._pattern_summon` agora invoca Brotos (Guardião, Jardineiro e Coração): 8 na fase 1, 12 na 2 (+2 por fase extra), teto 24 vivos (`pack_phase1/2`, `summon_cap` no Inspector). O Jardineiro passou a invocar também na fase 1 (a cada 26 s; fase 2 a cada 18 s).
+**Pesos nas ondas** (`data/waves`): Jardim/Coração a partir de "Ameaça crescente" (4→8), Infinito 4→8, Horda 6→12 (cada sorteio vira um bando).
+**Testes:** `tools/smoke_broto.gd` (novo): larva barrada × Broto entra, agarrar, soltar por morte e por Ruptura, `max_vivos`, sem XP nos invocados, chefe invocando, bando no bolsão.
+**Falta validar na Godot:** rodar `smoke_broto.gd`, `smoke_fun.gd`, `smoke_test.gd`; abrir o projeto uma vez para a Godot importar `broto.png`. Sentir o balanço: se prender demais, aumente `latch_grace`/`intervalo_ataque`; se for pouco, `bolsao_bando`/pesos.
+
+### Próximos passos
+1. **Lacerador**: inimigo rápido com DOIS dashes (marca → dash 1 → pausa curta → mira de novo → dash 2 → recuperação).
+2. Rever contagem total de inimigos da Horda/Infinito depois de jogar com os Brotos.
+3. Chefes: ajustar vida/ritmo depois de testar com os bandos.
+
+---
+## Modos de DIVERSÃO (NOVO — não executado na Godot)
+Menu: Jogar -> Diversão lista 4 modos jogáveis (com recorde ao lado). Fora da história: **não dão Núcleos, não liberam fases e não mexem nas estatísticas da campanha**;
+guardam só recordes próprios (`SaveManager.record_fun_run` / `fun_stats`, chave `fun` no save, aditiva e saneada).
+- **Infinito** (`fun_infinite_run.tscn`, mapa da Floresta): sem chefe; perfil de ondas `04_infinito.tres` (pressão cresce por 50 min: até 80 inimigos, vida inimiga até x4, até 5 elites).
+  Termina ao morrer ou extraindo na nave (após 10:00). Marcos de 5 min. Pontos = criaturas x10 + segundos x2 + níveis.
+- **Horda** (`fun_horde_run.tscn`, mapa do Coração): sobreviva 10:00 a hordas; perfil `05_horda.tres` (35 -> 90 inimigos, lotes de 3 a 6, intervalo 0,45 -> 0,25 s). Sem nave. Se pesar no navegador, baixe `limite_maximo`.
+- **Engrenagens** (`fun_gears_run.tscn`, `gears_map.tscn`): o Jardim com 12 engrenagens (mecanismos de 12 s cada, ondas com teto de crescimento 2x). Vence ao ativar as 12.
+- **Chefes** (`fun_bosses_run.tscn`, `arena_map.tscn`): Guardião -> Jardineiro -> Coração em sequência, sem ondas. Entre lutas: +50% de vida, oxigênio cheio, +40 Biomassa e 12 s para repor no Posto da Arena (terminal de suprimentos). A decisão do Coração é resolvida sozinha.
+- Código: `scripts/world/fun_mode.gd` (nó World/FunMode; regras, pontuação, objetivo, resumo), `run.gd` ganhou `game_mode` (story/infinite/horde/gears/bosses), `spawn_boss(id)` e ganchos
+  (sem Núcleos/claims/decisão fora da história). Resultado: `fun_result_screen` (pontuação, recordes, "NOVO RECORDE!", jogar de novo). Mapa M com título por modo.
+- Ferramentas: `tools/build_fun_modes.py` (gera as 4 cenas), `tools/build_maps.py` (agora também gears_map e arena_map; mapas da história idênticos), `check_map_layout.py` cobre os 5 mapas,
+  `tools/smoke_fun.gd` (rode na Godot: percorre os 4 modos, vitória/derrota, recordes e campanha intacta).
+- **Falta validar na Godot:** `godot --headless --path . --import` e `-s res://tools/smoke_fun.gd`; sentir a dificuldade (Horda e Infinito) e o desempenho do navegador.
+
+## Novo fluxo de menus (NOVO — não executado na Godot)
+- Menu principal: "Nova Expedição" virou **Jogar**; os botões Santuário e Coração saíram do menu principal.
+- **Jogar** abre `ModeMenu` (tela de lista reutilizável: `scripts/ui/mode_menu.gd` + `scenes/ui/mode_menu.tscn`) com **Modo História**, **Diversão** e **Voltar** (Esc/B também voltam).
+- **Modo História** lista todas as fases: 1 Floresta do Despertar (tela de preparação -> expedição), 2 Santuário do Último Jardim e 3 Coração de Nymara
+  (bloqueados com a dica de como liberar; usam `SaveManager.is_garden_unlocked()` / `is_heart_unlocked()`).
+- **Diversão**: 4 modos planejados aparecem desabilitados como "em breve": Infinito, Horda (muitos inimigos), Engrenagens (muitos mecanismos), Chefes. Falta implementar.
+- `main.gd`: `_show_play_menu`, `_show_story_menu`, `_show_fun_menu`; novo export `mode_menu_scene` em `main.tscn`. `smoke_test.gd` testa o ModeMenu.
+
 ## Correção do fim precoce do Coração + rajada mais difícil (NOVO — não executado na Godot)
 - **Bug:** a luta final terminava com o Coração ainda com vida (`DECISION_AT = 12%` abria a decisão da Última Semente). Agora `HeartBoss.die()`
   é quem decide: golpe fatal na etapa 3 -> a Rede se rende (vida fica em 1 até a escolha) e abre a decisão; nenhuma outra condição encerra a luta.

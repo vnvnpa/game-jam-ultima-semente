@@ -45,6 +45,11 @@ var regen_rate: float = 0.0
 var explode_on_death: bool = false
 var nest_children: Array = []
 var seen: bool = false
+## Broto Voraz: agarrado ao jogador (prende o movimento) e espera para agarrar de novo.
+var latched: bool = false
+var latch_t: float = 0.0
+var latch_cd: float = 0.0
+var latch_off: Vector2 = Vector2.ZERO
 
 @export var draw_placeholder: bool = true
 ## Para inimigos colocados direto no mapa (ex.: ninhos): dados usados ao iniciar a expedição.
@@ -154,6 +159,8 @@ func play_event(anim: StringName, dur: float) -> void:
 ## Animação de base (sem evento); subclasses podem sobrescrever.
 func _base_anim() -> StringName:
 	var fr: SpriteFrames = sprite.sprite_frames
+	if latched and fr.has_animation(&"latch"):
+		return &"latch"
 	if data != null and data.comportamento == "veloz":
 		var names: Array = [&"walk", &"windup", &"charge", &"recover"]
 		var nm: StringName = names[clampi(mode, 0, 3)]
@@ -251,6 +258,8 @@ func die() -> void:
 	alive = false
 	hp = 0.0
 	collision_layer = 0
+	if latched:
+		_release_latch(run.player if run != null else null)
 	_spawn_death_visual()
 	visible = false
 	set_physics_process(false)
@@ -329,12 +338,18 @@ func _physics_process(delta: float) -> void:
 		slide_bias_time = 0.6
 		slide_side = 1.0 if randf() < 0.5 else -1.0
 		flank_angle += PI * 0.5
-	if not is_boss:
+	if not is_boss and not can_enter_safe():
 		var push: Vector2 = WorldLayout.safe_push(global_position)
 		if push != Vector2.ZERO:
 			global_position += push
 	_try_contact()
 	queue_redraw()
+
+
+## Só o Broto Voraz (entra_em_bolsao) atravessa as bolhas de ar.
+func can_enter_safe() -> bool:
+	var d: EnemyData = _dd()
+	return d != null and d.entra_em_bolsao
 
 
 func _steer(d: Vector2) -> Vector2:
@@ -345,7 +360,7 @@ func _steer(d: Vector2) -> Vector2:
 
 func _has_contact() -> bool:
 	var c: String = data.comportamento
-	return c != "distancia" and c != "ninho" and c != "estrutura"
+	return c != "distancia" and c != "ninho" and c != "estrutura" and c != "broto"
 
 
 func _try_contact() -> void:
@@ -375,9 +390,51 @@ func _behavior(delta: float, dir: Vector2, dist: float, target: Vector2) -> Vect
 		return _b_nest(delta)
 	if c == "estrutura":
 		return _b_structure(delta)
+	if c == "broto":
+		return _b_broto(delta, dir, dist, target)
 	if c == "tanque":
 		return _steer(dir) * speed
 	return _b_chase(dir, dist, target)
+
+
+## Broto Voraz: corre em bando; ao tocar o jogador, agarra e o prende por `parametro_a` s
+## (dano contínuo `dano`/s). Morrer, a Ruptura (Q) ou o tempo acabar o soltam; depois de soltar,
+## espera `intervalo_ataque` s para agarrar de novo.
+func _b_broto(delta: float, dir: Vector2, dist: float, target: Vector2) -> Vector2:
+	var pl: Player = run.player
+	if latched:
+		if pl == null or pl.dead or latch_t <= 0.0 or not pl.is_latched():
+			_release_latch(pl)
+			return Vector2.ZERO
+		latch_t -= delta
+		global_position = pl.global_position + latch_off
+		pl.take_dot(damage * delta)
+		return Vector2.ZERO
+	latch_cd = maxf(0.0, latch_cd - delta)
+	if pl != null and not pl.dead and latch_cd <= 0.0:
+		var reach: float = radius + Player.RADIUS + 2.0
+		if global_position.distance_squared_to(pl.global_position) <= reach * reach:
+			var hold: float = pl.latch_attach(data.parametro_a)
+			if hold > 0.0:
+				latched = true
+				latch_t = hold
+				latch_off = Vector2.from_angle(randf() * TAU) * (Player.RADIUS * 0.7)
+				return Vector2.ZERO
+			latch_cd = 0.4
+	return _b_chase(dir, dist, target)
+
+
+func _release_latch(pl: Player) -> void:
+	if not latched:
+		return
+	latched = false
+	latch_cd = data.intervalo_ataque
+	if pl != null:
+		pl.latch_detach()
+		var away: Vector2 = global_position - pl.global_position
+		if away.length() < 0.5:
+			away = Vector2.from_angle(randf() * TAU)
+		apply_knockback(away.normalized() * 260.0)
 
 
 func _b_chase(dir: Vector2, dist: float, target: Vector2) -> Vector2:

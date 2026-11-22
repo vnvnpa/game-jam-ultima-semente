@@ -72,6 +72,16 @@ var dart_cd: float = 0.0
 var _pad_mode: bool = false
 
 
+## Preso por Broto Voraz: sem andar até acabar o tempo; Ruptura (Q), Pulso ou matar os Brotos soltam.
+@export_group("Brotos Vorazes")
+## Depois de se soltar, ninguém agarra de novo por este tempo (impede prisão eterna).
+@export var latch_grace: float = 1.5
+@export_group("")
+var latch_time: float = 0.0
+var latch_count: int = 0
+var latch_immunity: float = 0.0
+
+
 func setup(r: Run) -> void:
 	run = r
 	last_max_hp = run.state.max_hp()
@@ -194,6 +204,12 @@ func _physics_process(delta: float) -> void:
 	fire_cd = maxf(0.0, fire_cd - delta)
 	pulse_cd = maxf(0.0, pulse_cd - delta)
 	dash_cd = maxf(0.0, dash_cd - delta)
+	latch_immunity = maxf(0.0, latch_immunity - delta)
+	if latch_time > 0.0:
+		latch_time -= delta
+		if latch_time <= 0.0:
+			latch_time = 0.0
+			latch_immunity = latch_grace
 	cloud_cd = maxf(0.0, cloud_cd - delta)
 	dart_cd = maxf(0.0, dart_cd - delta)
 	carapace_cd = maxf(0.0, carapace_cd - delta)
@@ -228,6 +244,8 @@ func _physics_process(delta: float) -> void:
 	if dash_t > 0.0:
 		dash_t -= delta
 		velocity = dash_dir * dash_speed
+	elif latch_time > 0.0:
+		velocity = Vector2.ZERO
 	else:
 		velocity = input * st.move_speed()
 	move_and_slide()
@@ -419,6 +437,7 @@ func use_emergency_pulse() -> void:
 func use_dash() -> void:
 	if dead or dash_cd > 0.0 or dash_t > 0.0:
 		return
+	break_latch()
 	var st: RunState = run.state
 	var d: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if d == Vector2.ZERO:
@@ -433,6 +452,42 @@ func use_dash() -> void:
 	if lv > 0:
 		add_shield(8.0 * float(lv), 60.0)
 	AudioManager.play_sfx("dash")
+
+
+# -------------------------------------------- Broto Voraz (preso)
+func is_latched() -> bool:
+	return latch_time > 0.0
+
+
+## Um Broto tenta agarrar. Retorna o tempo de prisão concedido, ou -1 se recusado.
+func latch_attach(hold: float) -> float:
+	if dead or run == null or run.ended or dash_t > 0.0:
+		return -1.0
+	if latch_time > 0.0:
+		latch_count += 1   # já preso: pega carona até o fim da prisão atual
+		return latch_time
+	if latch_immunity > 0.0:
+		return -1.0
+	latch_time = hold
+	latch_count = 1
+	hurt_flash = maxf(hurt_flash, 0.5)
+	run.float_text(global_position + Vector2(0, -30), "Preso!", UIKit.COL_WARN)
+	AudioManager.play_sfx("hit", 0.6, -2.0)
+	return hold
+
+
+## Um Broto soltou (morreu, acabou o tempo ou foi sacudido). Sem Brotos agarrados, o jogador se solta.
+func latch_detach() -> void:
+	latch_count = maxi(0, latch_count - 1)
+	if latch_count == 0 and latch_time > 0.0:
+		latch_time = 0.0
+		latch_immunity = latch_grace * 0.5
+
+
+## Ruptura Celular: arranca todos os Brotos e dá um respiro.
+func break_latch() -> void:
+	latch_time = 0.0
+	latch_immunity = maxf(latch_immunity, latch_grace)
 
 
 func _show_death() -> void:
