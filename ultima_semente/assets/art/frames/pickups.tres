@@ -1,6 +1,6 @@
-[gd_resource type="SpriteFrames" load_steps=16 format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://c3u1l8ky46t45"]
 
-[ext_resource type="Texture2D" path="res://assets/art/fx/pickups.png" id="1_tex"]
+[ext_resource type="Texture2D" uid="uid://bvtb4r630ceo7" path="res://assets/art/fx/pickups.png" id="1_tex"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_1"]
 atlas = ExtResource("1_tex")
@@ -73,7 +73,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_4")
 }],
-"loop": true,
+"loop": 1,
 "name": &"biomass",
 "speed": 6.0
 }, {
@@ -90,7 +90,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_8")
 }],
-"loop": true,
+"loop": 1,
 "name": &"cache",
 "speed": 6.0
 }, {
@@ -113,7 +113,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_14")
 }],
-"loop": true,
+"loop": 1,
 "name": &"nucleus",
 "speed": 8.0
 }]

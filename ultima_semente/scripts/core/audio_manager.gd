@@ -17,6 +17,7 @@ var _music_combat: AudioStreamPlayer = null
 var _combat_target: float = 0.0
 var _combat_level: float = 0.0
 var _music_on: bool = false
+var _music_wanted: bool = false
 var _fade: float = 0.0
 var _duck: float = 0.0
 var _muted_by_focus: bool = false
@@ -108,8 +109,9 @@ func play_sfx(sfx_name: String, pitch: float = 1.0, volume_db: float = 0.0) -> v
 		return
 	_last_play[sfx_name] = now
 	var chosen: AudioStreamPlayer = null
-	for p in _pool:
-		var ap: AudioStreamPlayer = p
+	var usable: int = mini(_pool.size(), Quality.sfx_pool)
+	for i in usable:
+		var ap: AudioStreamPlayer = _pool[i]
 		if not ap.playing:
 			chosen = ap
 			break
@@ -122,7 +124,8 @@ func play_sfx(sfx_name: String, pitch: float = 1.0, volume_db: float = 0.0) -> v
 
 
 func start_music() -> void:
-	if _music_on:
+	_music_wanted = true
+	if _music_on or not Quality.music:
 		return
 	_music_on = true
 	_fade = 0.0
@@ -132,7 +135,17 @@ func start_music() -> void:
 		_music_combat.play()
 
 
+## Chamado quando a qualidade muda: liga/desliga a música conforme o nível.
+func refresh_music() -> void:
+	if _music_wanted and Quality.music:
+		start_music()
+	elif _music_on and not Quality.music:
+		stop_music()
+		_music_wanted = true
+
+
 func stop_music() -> void:
+	_music_wanted = false
 	_music_on = false
 	_music_calm.stop()
 	_music_combat.stop()

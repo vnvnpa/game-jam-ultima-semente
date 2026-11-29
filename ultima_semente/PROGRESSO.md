@@ -1,5 +1,30 @@
 # PROGRESSO — Última Semente
 
+## MEDIÇÃO REAL (foto do usuário, Batata, menu de nível aberto, início da expedição)
+FPS 30 (35,5 ms) • lógica 30 Hz • **RAM 55 MB (pico 55)** • Texturas 31 MB • Vídeo 45 MB • 808 nós • 150 draw calls. Memória OK para a meta. Falta medir EM COMBATE, com limite de FPS "Sem limite" e VSync desligado, para ver a capacidade real (F3 agora fica no canto inferior direito e mostra física, inimigos, projéteis).
+
+## RODADA 3 — conferência do zip__2_
+- Conferido: o zip enviado = minha versão + `.uid` gerados pela Godot. Sobrou `project.godot`/`PROGRESSO.md` soltos na pasta de fora (`game-jam-ultima-semente/`): apagar (o projeto real é `ultima_semente/`).
+- Medido por script: cada expedição referencia ~12 MB de texturas (arena 4,7 é a maior); o MENU referencia 16,6 MB. Texturas não são o gargalo; reduzi-las não ajuda: o custo no jogo é CPU (inimigos, nós, y-sort).
+- Batata agora também: decoração do chão a 25% (baixa 50%) e libera a imagem `Terrain` oculta (~2,3 MB).
+- Se a opção estiver em "Automática", o jogo começa em **Média**: escolher "Batata" manualmente.
+
+## MEMÓRIA / PC MUITO FRACO (rodada 2 — não executado na Godot)
+- **Falha achada:** `main.tscn` referenciava todas as cenas de expedição (7 mapas+chefes) e menus: tudo ficava carregado na RAM a sessão inteira. Agora `main.gd` guarda só **caminhos** e carrega sob demanda (`_inst()` / `load()`); ao sair da expedição as texturas do mapa são liberadas.
+- Batata/Baixa: render fixo em 1280×720 (`CONTENT_SCALE_MODE_VIEWPORT`), `max_physics_steps_per_frame=2` (evita espiral de lentidão), menu sem os 3 fundos parallax (~11 MB) e sem animar o logo (Batata). `[audio] mix_rate=22050` (todos os SFX já são 22 kHz).
+- **F3** mostra FPS, ms/quadro, RAM do jogo, memória de texturas, nós e draw calls (`scripts/core/perf_overlay.gd`).
+- Texturas: ~39 MB se TUDO fosse carregado (maiores: logo_anim 5,2; arena 4,7; menu_bg×3 11; coração 3,1; terrenos 2×2,3). Sem texturas de lado a lado por expedição, o consumo por mapa fica em ~10–20 MB.
+- **Realidade:** o motor Godot sozinho usa ~80–150 MB. "Menos de 500 MB" para a máquina inteira (SO incluso) só é viável com Linux leve/Windows 7 e exportação **nativa release**; no navegador ou Windows 10 não cabe. Medir com F3 + Gerenciador de Tarefas.
+
+## QUALIDADE, RESOLUÇÃO E MODO BATATA (NOVO — não executado na Godot)
+**Configurações > Qualidade gráfica:** Automática (padrão), Batata, Baixa, Média, Alta; **Resolução da janela** (1280×720 … 640×360; desktop), **Limite de FPS** (30/60/sem limite), **Tela cheia** e **VSync**. Tudo salvo em `settings` (`quality`, `resolution`, `fps_cap`, `fullscreen`, `vsync`; saneado no `SaveManager`).
+- `scripts/core/quality.gd` (novo): presets em `PRESETS` (edite para balancear): teto de inimigos (×0,45 a ×1), limite de efeitos/projéteis/coletáveis, redesenho a cada N quadros, lógica a 30 Hz na Batata, sombras, vinhetas, taxa do HUD, música, canais de SFX, distância de descarte.
+- **Automática** (`GameManager._process`): começa em Média e desce um nível se o FPS ficar abaixo de 45 (25 com cap de 30) por 5 s seguidos; nunca sobe sozinha; avisa no jogo.
+- Otimizações: inimigos/coletáveis/zonas só redesenham perto da tela; HUD com taxa limitada; **inimigos presos longe do jogador (>1000–1800 px) somem em silêncio** (antes ocupavam o teto de surgimento); projéteis testam o **segmento** percorrido (não atravessam alvos com FPS baixo/30 Hz); `SpawnDirector.hard_limit()` respeita a qualidade; música desliga na Batata.
+- **Atenção:** menos inimigos nas qualidades baixas = jogo mais fácil e menos XP/Biomassa por minuto.
+- **Falta validar na Godot:** `smoke_test.gd` (novo bloco no quadro 8); abrir Configurações e testar cada opção (inclusive no navegador: tela cheia só por clique; resolução fica desativada); medir FPS em PC fraco/navegador; sentir se a Batata ficou jogável. Não há escala de renderização real (só tamanho da janela) — próximo passo possível: `content_scale_mode=VIEWPORT` com base menor, exige ajustar layouts de UI.
+- Validadores: `run_checks.py` mantém só os 2 avisos que já existiam (pasta `.godot` no pacote; falso positivo de lambda em `pause_menu.gd`).
+
 ## BROTO VORAZ + bolsões de ar + chefes que invocam (NOVO — não executado na Godot)
 **Substitui o experimento anterior de "bolha aberta"** (os arquivos foram refeitos a partir do original; não sobra `safe_sealed`).
 **Regra dos bolsões:** a bolha continua selada para TODOS os inimigos normais (inclusive cuspes e esporos). **Só o Broto Voraz atravessa** (`EnemyData.entra_em_bolsao`).

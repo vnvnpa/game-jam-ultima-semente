@@ -81,6 +81,8 @@ func _process(delta: float) -> void:
 				sprite.play(want)
 		elif kind == "poi":
 			sprite.modulate = Color(0.6, 0.6, 0.72) if used else Color.WHITE
+	if run != null and run.player != null and global_position.distance_squared_to(run.player.global_position) > 640000.0:
+		return
 	queue_redraw()
 
 

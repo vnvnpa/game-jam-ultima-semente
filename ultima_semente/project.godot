@@ -16,6 +16,10 @@ run/main_scene="res://scenes/main/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
+[audio]
+
+driver/mix_rate=22050
+
 [autoload]
 
 GameData="*res://scripts/core/game_data.gd"
@@ -27,7 +31,6 @@ GameManager="*res://scripts/core/game_manager.gd"
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
-window/size/mode=3
 window/stretch/mode="canvas_items"
 mouse_cursor/custom_image="res://assets/art/ui/cursor.png"
 mouse_cursor/custom_image_hotspot=Vector2(1, 1)

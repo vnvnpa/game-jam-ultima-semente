@@ -36,7 +36,8 @@ func _process(delta: float) -> void:
 				pl.take_dot(dps * 0.25)
 	if sprite != null:
 		sprite.modulate.a = clampf(life / 1.2, 0.0, 1.0)
-	queue_redraw()
+	if Quality.redraw_every <= 1 or int(t * 60.0) % Quality.redraw_every == 0:
+		queue_redraw()
 
 
 func _draw() -> void:

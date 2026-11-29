@@ -9,6 +9,10 @@ extends Control
 signal back_pressed
 
 const SAVE_DELAY: float = 0.5
+const QUALITY_IDS: Array = ["auto", "batata", "baixa", "media", "alta"]
+const QUALITY_LABELS: Array = ["Automática (recomendado)", "Batata", "Baixa", "Média", "Alta"]
+const FPS_VALUES: Array = [30, 60, 0]
+const FPS_LABELS: Array = ["30 FPS", "60 FPS", "Sem limite"]
 
 var _save_timer: Timer = null
 var _listening: String = ""
@@ -28,6 +32,12 @@ var _key_buttons: Dictionary = {}
 @onready var reduce_fx_check: CheckBox = %ReduceFxCheck
 @onready var damage_check: CheckBox = %DamageNumbersCheck
 @onready var back_button: Button = %BackButton
+@onready var quality_option: OptionButton = %QualityOption
+@onready var resolution_option: OptionButton = %ResolutionOption
+@onready var fps_option: OptionButton = %FpsOption
+@onready var quality_info: Label = %QualityInfo
+@onready var fullscreen_check: CheckBox = %FullscreenCheck
+@onready var vsync_check: CheckBox = %VsyncCheck
 
 
 func _ready() -> void:
@@ -41,6 +51,7 @@ func _ready() -> void:
 	reduce_fx_check.button_pressed = bool(SaveManager.get_setting("reduce_fx"))
 	damage_check.button_pressed = bool(SaveManager.get_setting("damage_numbers"))
 	_update_titles()
+	_build_video_options()
 	music_slider.value_changed.connect(_on_slider.bind("music"))
 	sfx_slider.value_changed.connect(_on_slider.bind("sfx"))
 	reduce_fx_check.toggled.connect(_on_check.bind("reduce_fx"))
@@ -81,6 +92,78 @@ func _update_titles() -> void:
 
 func _on_check(v: bool, key: String) -> void:
 	SaveManager.set_setting(key, v)
+
+
+# ------------------------------------------------------- vídeo
+func _build_video_options() -> void:
+	for o in [quality_option, resolution_option, fps_option]:
+		_style_option(o as OptionButton)
+	for i in QUALITY_LABELS.size():
+		quality_option.add_item(str(QUALITY_LABELS[i]), i)
+	for r in Quality.RESOLUTIONS:
+		var v: Vector2i = r
+		resolution_option.add_item("%d × %d" % [v.x, v.y])
+	for i in FPS_LABELS.size():
+		fps_option.add_item(str(FPS_LABELS[i]), i)
+	quality_option.select(maxi(0, QUALITY_IDS.find(str(SaveManager.get_setting("quality")))))
+	resolution_option.select(clampi(int(SaveManager.get_setting("resolution")), 0, Quality.RESOLUTIONS.size() - 1))
+	fps_option.select(maxi(0, FPS_VALUES.find(int(SaveManager.get_setting("fps_cap")))))
+	fullscreen_check.button_pressed = bool(SaveManager.get_setting("fullscreen"))
+	vsync_check.button_pressed = bool(SaveManager.get_setting("vsync"))
+	quality_option.item_selected.connect(_on_quality)
+	resolution_option.item_selected.connect(_on_resolution)
+	fps_option.item_selected.connect(_on_fps)
+	fullscreen_check.toggled.connect(_on_fullscreen)
+	vsync_check.toggled.connect(_on_vsync)
+	_refresh_video_state()
+
+
+## Os OptionButtons usam o mesmo visual dos botões do tema do jogo.
+func _style_option(o: OptionButton) -> void:
+	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+		o.add_theme_stylebox_override(st, get_theme_stylebox(st, "Button"))
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
+		o.add_theme_color_override(c, get_theme_color(c, "Button"))
+	o.add_theme_font_size_override("font_size", 18)
+
+
+func _refresh_video_state() -> void:
+	var web: bool = GameManager.is_web()
+	var fs: bool = bool(SaveManager.get_setting("fullscreen"))
+	resolution_option.disabled = web or fs
+	resolution_option.tooltip_text = "No navegador, o tamanho segue a janela/aba. Use tela cheia ou ajuste o zoom do navegador." if web else ""
+	var id: String = QUALITY_IDS[quality_option.selected]
+	if id == "auto":
+		quality_info.text = "Começa em Média e reduz sozinha se o FPS cair. Agora: %s. %s" % [str(Quality.LEVEL_NAMES[Quality.level]), str(Quality.LEVEL_INFO[Quality.level])]
+	else:
+		quality_info.text = str(Quality.LEVEL_INFO[id])
+
+
+func _on_quality(i: int) -> void:
+	SaveManager.set_setting("quality", str(QUALITY_IDS[i]))
+	GameManager.apply_quality_setting(true)
+	_refresh_video_state()
+
+
+func _on_resolution(i: int) -> void:
+	SaveManager.set_setting("resolution", i)
+	GameManager.apply_display_settings(true)
+
+
+func _on_fps(i: int) -> void:
+	SaveManager.set_setting("fps_cap", int(FPS_VALUES[i]))
+	GameManager.apply_display_settings(true)
+
+
+func _on_fullscreen(v: bool) -> void:
+	SaveManager.set_setting("fullscreen", v)
+	GameManager.apply_display_settings(true)
+	_refresh_video_state()
+
+
+func _on_vsync(v: bool) -> void:
+	SaveManager.set_setting("vsync", v)
+	GameManager.apply_display_settings(true)
 
 
 # ----------------------------------------------------- teclas

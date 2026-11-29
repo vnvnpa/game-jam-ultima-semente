@@ -59,6 +59,7 @@ var latch_off: Vector2 = Vector2.ZERO
 @onready var sprite: AnimatedSprite2D = get_node_or_null("Sprite") as AnimatedSprite2D
 @onready var shadow: Sprite2D = get_node_or_null("Shadow") as Sprite2D
 @onready var aura: AnimatedSprite2D = get_node_or_null("Aura") as AnimatedSprite2D
+var _redraw_tick: int = 0
 var event_anim: StringName = &""
 var event_t: float = 0.0
 var _cur: StringName = &""
@@ -267,6 +268,20 @@ func die() -> void:
 	run.mark_dead(self)
 
 
+## Remove o inimigo em silêncio (sem XP, Biomassa nem morte): usado quando
+## ele ficou preso longe do jogador e só ocupava o limite de inimigos.
+func despawn() -> void:
+	if not alive:
+		return
+	alive = false
+	collision_layer = 0
+	if latched:
+		_release_latch(run.player if run != null else null)
+	visible = false
+	set_physics_process(false)
+	run.mark_dead(self)
+
+
 func apply_knockback(v: Vector2) -> void:
 	knock += v * knock_mult
 	if knock.length() > 650.0:
@@ -343,7 +358,11 @@ func _physics_process(delta: float) -> void:
 		if push != Vector2.ZERO:
 			global_position += push
 	_try_contact()
-	queue_redraw()
+	_redraw_tick += 1
+	if _redraw_tick >= Quality.redraw_every:
+		_redraw_tick = 0
+		if run.player == null or global_position.distance_squared_to(run.player.global_position) < Quality.VIEW_DIST_SQ:
+			queue_redraw()
 
 
 ## Só o Broto Voraz (entra_em_bolsao) atravessa as bolhas de ar.
@@ -581,7 +600,8 @@ func _draw() -> void:
 	if _dd() == null:
 		return
 	if draw_placeholder:
-		draw_circle(Vector2(0, radius * 0.7), radius * 0.9, Color(0, 0, 0, 0.28))
+		if Quality.shadows:
+			draw_circle(Vector2(0, radius * 0.7), radius * 0.9, Color(0, 0, 0, 0.28))
 		_draw_body()
 	if hp < max_hp and not is_boss:
 		var w: float = maxf(18.0, radius * 2.0)

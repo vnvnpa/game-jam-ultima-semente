@@ -8,6 +8,16 @@ extends Node
 ## principal de outra ação, as duas trocam de tecla.
 
 signal bindings_changed
+## Emitido quando a qualidade automática desce de nível por FPS baixo.
+signal quality_auto_changed(level_id: String)
+
+const AUTO_START: String = "media"
+const AUTO_SAMPLES: int = 5
+
+## Nível usado quando a opção é "Automática" (só desce, nunca sobe sozinho).
+var auto_level: String = AUTO_START
+var _fps_timer: float = 0.0
+var _low_samples: int = 0
 
 ## As ações e as teclas PADRÃO vivem no Input Map do project.godot (Projeto >
 ## Configurações do Projeto > Mapa de Entrada). Aqui só guardamos uma cópia dos
@@ -51,6 +61,85 @@ func _ready() -> void:
 	_validate_bindings()
 	_setup_input()
 	AudioManager.apply_volumes()
+	apply_quality_setting()
+	apply_display_settings(false)
+	add_child(PerfOverlay.new())
+
+
+# ------------------------------------------------- qualidade / vídeo
+## Nível efetivo (resolve "auto"). Aplica os presets e liga/desliga a música.
+func apply_quality_setting(reset_auto: bool = false) -> void:
+	if reset_auto:
+		auto_level = AUTO_START
+		_low_samples = 0
+	var s: String = str(SaveManager.get_setting("quality"))
+	Quality.set_level(auto_level if s == "auto" else s)
+	AudioManager.refresh_music()
+	_apply_render_mode()
+
+
+## Batata/Baixa: o jogo é desenhado sempre em 1280×720 e só esticado até a
+## tela (em monitor Full HD são ~55% menos pixels). Demais níveis: nítido.
+func _apply_render_mode() -> void:
+	var w: Window = get_window()
+	if w == null:
+		return
+	w.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT if Quality.pixel_render else Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+
+
+func effective_quality() -> String:
+	return Quality.level
+
+
+## Tela cheia, resolução da janela, limite de FPS e VSync. `from_user` evita
+## pedir tela cheia no navegador fora de um clique (o navegador recusa).
+func apply_display_settings(from_user: bool = true) -> void:
+	Engine.max_fps = int(SaveManager.get_setting("fps_cap"))
+	var vs: bool = bool(SaveManager.get_setting("vsync"))
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vs else DisplayServer.VSYNC_DISABLED)
+	var fs: bool = bool(SaveManager.get_setting("fullscreen"))
+	if is_web():
+		if from_user:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED)
+		return
+	if fs:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		return
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	var idx: int = clampi(int(SaveManager.get_setting("resolution")), 0, Quality.RESOLUTIONS.size() - 1)
+	var res: Vector2i = Quality.RESOLUTIONS[idx]
+	DisplayServer.window_set_size(res)
+	var rect: Rect2i = DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+	if rect.size.x > 0:
+		DisplayServer.window_set_position(rect.position + (rect.size - res) / 2)
+
+
+## Qualidade automática: se o FPS ficar abaixo do alvo por AUTO_SAMPLES
+## segundos seguidos (jogo rodando, sem pausa), desce um nível.
+func _process(delta: float) -> void:
+	if str(SaveManager.get_setting("quality")) != "auto" or get_tree().paused:
+		_fps_timer = 0.0
+		_low_samples = 0
+		return
+	_fps_timer += delta
+	if _fps_timer < 1.0:
+		return
+	_fps_timer = 0.0
+	var cap: int = int(SaveManager.get_setting("fps_cap"))
+	var target: float = 25.0 if cap == 30 else 45.0
+	if Engine.get_frames_per_second() >= target:
+		_low_samples = 0
+		return
+	_low_samples += 1
+	if _low_samples < AUTO_SAMPLES:
+		return
+	_low_samples = 0
+	var lower: String = Quality.lower_than(auto_level)
+	if lower == "":
+		return
+	auto_level = lower
+	apply_quality_setting()
+	quality_auto_changed.emit(lower)
 
 
 # --------------------------------------------------------- teclas

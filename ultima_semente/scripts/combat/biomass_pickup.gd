@@ -13,6 +13,7 @@ var magnet: bool = false
 var vel: float = 0.0
 var t: float = 0.0
 var collected: bool = false
+var _rd: int = 0
 
 @onready var sprite: AnimatedSprite2D = get_node_or_null("Sprite") as AnimatedSprite2D
 
@@ -54,7 +55,10 @@ func _process(delta: float) -> void:
 		AudioManager.play_sfx("pickup", randf_range(0.95, 1.2))
 		queue_free()
 		return
-	queue_redraw()
+	_rd += 1
+	if _rd >= Quality.redraw_every and d < 640.0:
+		_rd = 0
+		queue_redraw()
 
 
 func _draw() -> void:

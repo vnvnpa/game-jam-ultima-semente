@@ -34,7 +34,7 @@ grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
 layout_mode = 2
-custom_minimum_size = Vector2(560.0, 0.0)
+custom_minimum_size = Vector2(700.0, 0.0)
 theme_type_variation = &"ModalPanel"
 
 [node name="Body" type="VBoxContainer" parent="Center/Panel"]
@@ -85,17 +85,92 @@ tick_count = 5
 ticks_on_borders = true
 unique_name_in_owner = true
 
-[node name="ReduceFxCheck" type="CheckBox" parent="Center/Panel/Body/OptionsBox"]
+[node name="VideoGrid" type="GridContainer" parent="Center/Panel/Body/OptionsBox"]
 layout_mode = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="QualityLabel" type="Label" parent="Center/Panel/Body/OptionsBox/VideoGrid"]
+layout_mode = 2
+text = "Qualidade gráfica"
+theme_override_font_sizes/font_size = 16
+
+[node name="QualityOption" type="OptionButton" parent="Center/Panel/Body/OptionsBox/VideoGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0.0, 36.0)
 focus_mode = 0
-text = "Reduzir tremor e efeitos intensos"
+unique_name_in_owner = true
+
+[node name="ResolutionLabel" type="Label" parent="Center/Panel/Body/OptionsBox/VideoGrid"]
+layout_mode = 2
+text = "Resolução da janela"
+theme_override_font_sizes/font_size = 16
+
+[node name="ResolutionOption" type="OptionButton" parent="Center/Panel/Body/OptionsBox/VideoGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0.0, 36.0)
+focus_mode = 0
+unique_name_in_owner = true
+
+[node name="FpsLabel" type="Label" parent="Center/Panel/Body/OptionsBox/VideoGrid"]
+layout_mode = 2
+text = "Limite de FPS"
+theme_override_font_sizes/font_size = 16
+
+[node name="FpsOption" type="OptionButton" parent="Center/Panel/Body/OptionsBox/VideoGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0.0, 36.0)
+focus_mode = 0
+unique_name_in_owner = true
+
+[node name="QualityInfo" type="Label" parent="Center/Panel/Body/OptionsBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0.0, 40.0)
+text = ""
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+unique_name_in_owner = true
+
+[node name="ChecksA" type="HBoxContainer" parent="Center/Panel/Body/OptionsBox"]
+layout_mode = 2
+
+[node name="ReduceFxCheck" type="CheckBox" parent="Center/Panel/Body/OptionsBox/ChecksA"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Reduzir tremor e efeitos"
 theme_override_font_sizes/font_size = 16
 unique_name_in_owner = true
 
-[node name="DamageNumbersCheck" type="CheckBox" parent="Center/Panel/Body/OptionsBox"]
+[node name="DamageNumbersCheck" type="CheckBox" parent="Center/Panel/Body/OptionsBox/ChecksA"]
 layout_mode = 2
+size_flags_horizontal = 3
 focus_mode = 0
-text = "Mostrar números de dano"
+text = "Números de dano"
+theme_override_font_sizes/font_size = 16
+unique_name_in_owner = true
+
+[node name="ChecksB" type="HBoxContainer" parent="Center/Panel/Body/OptionsBox"]
+layout_mode = 2
+
+[node name="FullscreenCheck" type="CheckBox" parent="Center/Panel/Body/OptionsBox/ChecksB"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Tela cheia"
+theme_override_font_sizes/font_size = 16
+unique_name_in_owner = true
+
+[node name="VsyncCheck" type="CheckBox" parent="Center/Panel/Body/OptionsBox/ChecksB"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "VSync"
 theme_override_font_sizes/font_size = 16
 unique_name_in_owner = true
 

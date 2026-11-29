@@ -95,6 +95,15 @@ func _process(_delta: float) -> bool:
 			_check((e0 as Enemy).sprite != null and (e0 as Enemy).sprite.sprite_frames != null, "ninho com sprite")
 		_check(run.map.get_node("Ground").get_used_cells().size() > 9000, "chão (TileMapLayer) pintado")
 		_check(run.map.get_node("Ground/Decor").get_child_count() > 50, "decoração espalhada")
+	elif frame == 8:
+		for lvl in Quality.LEVELS:
+			Quality.set_level(str(lvl))
+			_check(Quality.cap_mult > 0.0 and Quality.fx_max > 0, "preset de qualidade " + str(lvl))
+		Quality.set_level("alta")
+		_check(Engine.physics_ticks_per_second == 60, "lógica volta a 60 Hz")
+		GameManager.apply_quality_setting(true)
+		GameManager.apply_display_settings(false)
+		_check(Quality.level == "media", "qualidade automática começa em Média")
 	elif frame == 10:
 		run.player.global_position = Vector2(2400, 1250)
 		run.state.run_time = 700.0

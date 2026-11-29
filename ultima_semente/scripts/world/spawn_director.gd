@@ -68,7 +68,13 @@ func current_cap(t: float) -> int:
 	var cap: int = roundi(lerpf(profile.cap_inicio, profile.cap_fim, _progress(t))) + event_boost
 	if run.boss_active:
 		cap = roundi(float(cap) * profile.chefe_mult_limite)
-	return mini(cap, profile.limite_maximo)
+	cap = roundi(float(cap) * Quality.cap_mult)
+	return maxi(6, mini(cap, hard_limit()))
+
+
+## Teto absoluto de inimigos comuns (perfil de ondas × qualidade gráfica).
+func hard_limit() -> int:
+	return maxi(6, roundi(float(profile.limite_maximo) * Quality.cap_mult))
 
 
 func current_interval(t: float) -> float:
@@ -128,7 +134,7 @@ func spawn_group(count: int, dmin: float, dmax: float, room: int = 9999) -> int:
 	var t: float = _t()
 	var made: int = 0
 	for i in count:
-		var free: int = mini(profile.limite_maximo - run.regular_enemy_count(), room - made)
+		var free: int = mini(hard_limit() - run.regular_enemy_count(), room - made)
 		if free <= 0:
 			break
 		var id: String = pick_type(t)

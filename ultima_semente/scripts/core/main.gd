@@ -3,21 +3,21 @@ extends Node
 ## pausa a expedição quando a janela/aba do navegador perde o foco.
 ## As cenas de cada tela são configuradas nas propriedades exportadas.
 
-@export var main_menu_scene: PackedScene
-@export var start_scene: PackedScene
-@export var lab_scene: PackedScene
-@export var codex_scene: PackedScene
-@export var settings_scene: PackedScene
-@export var credits_scene: PackedScene
-@export var loading_scene: PackedScene
-@export var run_scene: PackedScene
-@export var garden_run_scene: PackedScene
-@export var heart_run_scene: PackedScene
-@export var mode_menu_scene: PackedScene
-@export var fun_infinite_scene: PackedScene
-@export var fun_horde_scene: PackedScene
-@export var fun_gears_scene: PackedScene
-@export var fun_bosses_scene: PackedScene
+@export_file("*.tscn") var main_menu_scene: String
+@export_file("*.tscn") var start_scene: String
+@export_file("*.tscn") var lab_scene: String
+@export_file("*.tscn") var codex_scene: String
+@export_file("*.tscn") var settings_scene: String
+@export_file("*.tscn") var credits_scene: String
+@export_file("*.tscn") var loading_scene: String
+@export_file("*.tscn") var run_scene: String
+@export_file("*.tscn") var garden_run_scene: String
+@export_file("*.tscn") var heart_run_scene: String
+@export_file("*.tscn") var mode_menu_scene: String
+@export_file("*.tscn") var fun_infinite_scene: String
+@export_file("*.tscn") var fun_horde_scene: String
+@export_file("*.tscn") var fun_gears_scene: String
+@export_file("*.tscn") var fun_bosses_scene: String
 
 var screen: Control = null
 var run: Run = null
@@ -67,7 +67,7 @@ func show_main_menu() -> void:
 	_cleanup_run()
 	AudioManager.set_combat_intensity(0.0)
 	AudioManager.start_music()
-	var m: MainMenuScreen = main_menu_scene.instantiate() as MainMenuScreen
+	var m: MainMenuScreen = _inst(main_menu_scene) as MainMenuScreen
 	_set_screen(m)
 	m.action.connect(_on_menu_action)
 
@@ -76,19 +76,19 @@ func _on_menu_action(id: String) -> void:
 	if id == "play":
 		_show_play_menu()
 	elif id == "lab":
-		var l: LabScreen = lab_scene.instantiate() as LabScreen
+		var l: LabScreen = _inst(lab_scene) as LabScreen
 		_set_screen(l)
 		l.back_pressed.connect(show_main_menu)
 	elif id == "codex":
-		var c: CodexScreen = codex_scene.instantiate() as CodexScreen
+		var c: CodexScreen = _inst(codex_scene) as CodexScreen
 		_set_screen(c)
 		c.back_pressed.connect(show_main_menu)
 	elif id == "settings":
-		var st: SettingsPanel = settings_scene.instantiate() as SettingsPanel
+		var st: SettingsPanel = _inst(settings_scene) as SettingsPanel
 		_set_screen(st)
 		st.back_pressed.connect(show_main_menu)
 	elif id == "credits":
-		var cr: CreditsScreen = credits_scene.instantiate() as CreditsScreen
+		var cr: CreditsScreen = _inst(credits_scene) as CreditsScreen
 		_set_screen(cr)
 		cr.back_pressed.connect(show_main_menu)
 	elif id == "quit":
@@ -98,7 +98,7 @@ func _on_menu_action(id: String) -> void:
 # ------------------------------------------------------ menus de jogo
 ## Abre uma tela de lista (ModeMenu) já preenchida. Deve ser chamada com o jogo fora de uma expedição.
 func _open_mode_menu(title: String, subtitle: String, entries: Array) -> ModeMenu:
-	var m: ModeMenu = mode_menu_scene.instantiate() as ModeMenu
+	var m: ModeMenu = _inst(mode_menu_scene) as ModeMenu
 	_set_screen(m)
 	m.setup(title, subtitle, entries)
 	return m
@@ -138,7 +138,7 @@ func _show_story_menu() -> void:
 
 func _on_story_pick(id: String) -> void:
 	if id == "region":
-		var s: StartScreen = start_scene.instantiate() as StartScreen
+		var s: StartScreen = _inst(start_scene) as StartScreen
 		_set_screen(s)
 		s.start_pressed.connect(start_run.bind("region"))
 		s.back_pressed.connect(_show_story_menu)
@@ -167,11 +167,17 @@ func _fun_hint(mode: String, text: String) -> String:
 	return "%s  Recorde: %d pts" % [text, int(st["best_score"])]
 
 
+## As cenas são carregadas só quando usadas e liberadas ao sair: antes, tudo
+## (todos os mapas, chefes e menus) ficava na RAM durante a sessão inteira.
+func _inst(path: String) -> Node:
+	return (load(path) as PackedScene).instantiate()
+
+
 func _on_fun_pick(id: String) -> void:
 	start_run("fun_" + id)
 
 
-func _fun_scene(level: String) -> PackedScene:
+func _fun_scene(level: String) -> String:
 	match level:
 		"fun_infinite":
 			return fun_infinite_scene
@@ -190,18 +196,20 @@ func start_run(level: String = "region") -> void:
 	_starting = true
 	_level = level
 	_cleanup_run()
-	_set_screen(loading_scene.instantiate() as Control)
+	_set_screen(_inst(loading_scene) as Control)
 	# Dois quadros para a tela de carregamento aparecer antes da geração do mundo.
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var scn: PackedScene = run_scene
+	var scn_path: String = run_scene
 	if level == "garden":
-		scn = garden_run_scene
+		scn_path = garden_run_scene
 	elif level == "heart":
-		scn = heart_run_scene
+		scn_path = heart_run_scene
 	elif level.begins_with("fun_"):
-		scn = _fun_scene(level)
+		scn_path = _fun_scene(level)
+	var scn: PackedScene = load(scn_path) as PackedScene
 	run = scn.instantiate() as Run
+	scn = null
 	run.request_menu.connect(show_main_menu)
 	run.request_restart.connect(func() -> void: start_run(_level))
 	run.request_garden.connect(func() -> void: start_run("garden"))

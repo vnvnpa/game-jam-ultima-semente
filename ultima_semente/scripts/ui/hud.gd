@@ -8,6 +8,7 @@ extends Control
 var run: Run = null
 var alerts: Array = []
 var _t: float = 0.0
+var _last_refresh: int = 0
 
 @onready var o2_vignette: TextureRect = %O2Vignette
 @onready var hurt_vignette: TextureRect = %HurtVignette
@@ -97,6 +98,11 @@ func _cd_text(cd: float, cd_max: float, title: String) -> String:
 func refresh(r: Run) -> void:
 	if r == null or r.player == null:
 		return
+	if Quality.hud_ms > 0:
+		var now: int = Time.get_ticks_msec()
+		if now - _last_refresh < Quality.hud_ms:
+			return
+		_last_refresh = now
 	var st: RunState = r.state
 	var pl: Player = r.player
 	var maxhp: float = st.max_hp()
@@ -165,6 +171,8 @@ func refresh(r: Run) -> void:
 	else:
 		event_label.text = ""
 	# vinhetas
+	o2_vignette.visible = Quality.vignettes
+	hurt_vignette.visible = Quality.vignettes
 	o2_vignette.modulate.a = ox.danger_level() * 0.7
 	var low: float = clampf((0.35 - pl.hp / maxhp) / 0.35, 0.0, 1.0)
 	var pulse: float = 0.75 + 0.25 * sin(_t * 6.0)

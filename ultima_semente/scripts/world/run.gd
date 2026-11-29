@@ -68,6 +68,7 @@ var final_choice: String = ""
 var _in_explosion: bool = false
 var _last_float_ms: int = 0
 var _audio_t: float = 0.0
+var _cull_t: float = 0.0
 
 # Nós da cena run.tscn (nomes únicos, editáveis no editor)
 @onready var world: Node2D = %World
@@ -91,6 +92,7 @@ var _audio_t: float = 0.0
 func _ready() -> void:
 	rng.randomize()
 	_setup_depth()
+	GameManager.quality_auto_changed.connect(_on_quality_auto)
 	state = RunState.new()
 	state.perm_ids = SaveManager.owned_ids()
 	state.rebuild_stats()
@@ -309,7 +311,7 @@ func new_projectile() -> Projectile:
 
 
 func spawn_projectile(p: Projectile) -> void:
-	if projectiles_node.get_child_count() > 240:
+	if projectiles_node.get_child_count() > Quality.proj_max:
 		p.queue_free()
 		return
 	projectiles_node.add_child(p)
@@ -318,7 +320,7 @@ func spawn_projectile(p: Projectile) -> void:
 func spawn_biomass(pos: Vector2, amount: int, persistent: bool = false) -> void:
 	if amount <= 0:
 		return
-	if drops_node.get_child_count() >= 160:
+	if drops_node.get_child_count() >= Quality.drops_max:
 		state.add_biomass(amount)
 		return
 	var pk: BiomassPickup = pickup_scene.instantiate() as BiomassPickup
@@ -378,7 +380,7 @@ func place_decoy(pos: Vector2) -> bool:
 
 # -------------------------------------------------------------- efeitos
 func fx_ring(pos: Vector2, radius: float, color: Color, duration: float = 0.4) -> void:
-	if fx_node.get_child_count() > 100:
+	if fx_node.get_child_count() > Quality.fx_max:
 		return
 	var f: Fx = fx_scene.instantiate() as Fx
 	f.kind = "ring"
@@ -390,27 +392,29 @@ func fx_ring(pos: Vector2, radius: float, color: Color, duration: float = 0.4) -
 
 
 func fx_burst(pos: Vector2, color: Color, count: int = 8, dist: float = 26.0) -> void:
-	if fx_node.get_child_count() > 100:
+	if Quality.fx_burst <= 0.0:
+		return
+	if fx_node.get_child_count() > Quality.fx_max:
 		return
 	var f: Fx = fx_scene.instantiate() as Fx
 	f.kind = "burst"
 	f.color = color
 	f.life = 0.3
 	f.position = pos
-	for i in count:
+	for i in maxi(2, roundi(float(count) * Quality.fx_burst)):
 		f.sparks.append({"dir": Vector2.from_angle(randf() * TAU), "dist": dist * randf_range(0.5, 1.0)})
 	fx_node.add_child(f)
 
 
 func float_text(pos: Vector2, text: String, color: Color) -> void:
 	var is_number: bool = text.is_valid_int() or text.begins_with("-")
-	if is_number and not GameManager.show_damage_numbers():
+	if is_number and (not GameManager.show_damage_numbers() or not Quality.damage_numbers):
 		return
 	var now: int = Time.get_ticks_msec()
 	if is_number and now - _last_float_ms < 30:
 		return
 	_last_float_ms = now
-	if fx_node.get_child_count() > 100:
+	if fx_node.get_child_count() > Quality.fx_max:
 		return
 	var f: Fx = fx_scene.instantiate() as Fx
 	f.kind = "text"
@@ -640,6 +644,29 @@ func _physics_process(delta: float) -> void:
 			if is_instance_valid(e) and (e as Enemy).alive and (e as Enemy).global_position.distance_squared_to(player.global_position) < 90000.0:
 				near += 1
 		AudioManager.set_combat_intensity(float(near) / 12.0)
+	_cull_t -= delta
+	if _cull_t <= 0.0:
+		_cull_t = 1.0
+		_cull_far_enemies()
+
+
+## Inimigos comuns presos longe do jogador só ocupavam o limite de surgimento
+## (e CPU). Somem em silêncio; o diretor cria outros perto do jogador.
+func _cull_far_enemies() -> void:
+	var lim: float = Quality.cull_dist * Quality.cull_dist
+	var ppos: Vector2 = player.global_position
+	for e in enemies:
+		if not is_instance_valid(e):
+			continue
+		var en: Enemy = e
+		if not en.alive or en.is_boss or en.elite or en.latched or en.data.comportamento == "ninho":
+			continue
+		if en.global_position.distance_squared_to(ppos) > lim:
+			en.despawn()
+
+
+func _on_quality_auto(level_id: String) -> void:
+	notify("Desempenho baixo: qualidade ajustada para %s." % str(Quality.LEVEL_NAMES.get(level_id, level_id)), UIKit.COL_WARN, "")
 
 
 func _flush_dead() -> void:

@@ -1,6 +1,6 @@
-[gd_resource type="SpriteFrames" load_steps=6 format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://dr6qt272ms4bx"]
 
-[ext_resource type="Texture2D" path="res://assets/art/world/terminal.png" id="1_tex"]
+[ext_resource type="Texture2D" uid="uid://dxuvd2huecyhp" path="res://assets/art/world/terminal.png" id="1_tex"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_1"]
 atlas = ExtResource("1_tex")
@@ -33,7 +33,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_4")
 }],
-"loop": true,
+"loop": 1,
 "name": &"idle",
 "speed": 5.0
 }]

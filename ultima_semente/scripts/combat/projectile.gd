@@ -46,6 +46,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if done or run == null or run.ended:
 		return
+	var prev: Vector2 = global_position
 	global_position += dir * speed * delta
 	if run.map != null and run.map.is_inside_wall(global_position, 0.0):
 		run.fx_burst(global_position, color, 4, 10.0)
@@ -56,12 +57,13 @@ func _physics_process(delta: float) -> void:
 		_finish()
 		return
 	if friendly:
-		_check_enemies()
+		_check_enemies(prev)
 	else:
-		_check_player()
+		_check_player(prev)
 
 
-func _check_enemies() -> void:
+func _check_enemies(prev: Vector2) -> void:
+	var step: float = prev.distance_to(global_position)
 	for e in run.enemies:
 		if not is_instance_valid(e):
 			continue
@@ -69,7 +71,11 @@ func _check_enemies() -> void:
 		if not en.alive:
 			continue
 		var rr: float = radius + en.radius
-		if global_position.distance_squared_to(en.global_position) > rr * rr:
+		var coarse: float = rr + step
+		if global_position.distance_squared_to(en.global_position) > coarse * coarse:
+			continue
+		var cp: Vector2 = Geometry2D.get_closest_point_to_segment(en.global_position, prev, global_position)
+		if cp.distance_squared_to(en.global_position) > rr * rr:
 			continue
 		var id: int = en.get_instance_id()
 		if hit_ids.has(id):
@@ -91,7 +97,7 @@ func _check_enemies() -> void:
 			return
 
 
-func _check_player() -> void:
+func _check_player(prev: Vector2) -> void:
 	var pl: Player = run.player
 	if pl == null or pl.dead:
 		return
@@ -99,7 +105,8 @@ func _check_player() -> void:
 		_finish()
 		return
 	var rr: float = radius + Player.RADIUS
-	if global_position.distance_squared_to(pl.global_position) <= rr * rr:
+	var cp: Vector2 = Geometry2D.get_closest_point_to_segment(pl.global_position, prev, global_position)
+	if cp.distance_squared_to(pl.global_position) <= rr * rr:
 		pl.take_damage(damage, global_position)
 		_finish()
 

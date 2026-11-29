@@ -1,6 +1,6 @@
-[gd_resource type="SpriteFrames" load_steps=13 format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://dwuxf8dcnb57g"]
 
-[ext_resource type="Texture2D" path="res://assets/art/world/gate.png" id="1_tex"]
+[ext_resource type="Texture2D" uid="uid://cjn31psydpdxk" path="res://assets/art/world/gate.png" id="1_tex"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_1"]
 atlas = ExtResource("1_tex")
@@ -17,6 +17,10 @@ region = Rect2(448, 0, 224, 64)
 [sub_resource type="AtlasTexture" id="AtlasTexture_4"]
 atlas = ExtResource("1_tex")
 region = Rect2(672, 0, 224, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_11"]
+atlas = ExtResource("1_tex")
+region = Rect2(0, 128, 224, 64)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_5"]
 atlas = ExtResource("1_tex")
@@ -42,10 +46,6 @@ region = Rect2(896, 64, 224, 64)
 atlas = ExtResource("1_tex")
 region = Rect2(1120, 64, 224, 64)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_11"]
-atlas = ExtResource("1_tex")
-region = Rect2(0, 128, 224, 64)
-
 [resource]
 animations = [{
 "frames": [{
@@ -61,9 +61,17 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_4")
 }],
-"loop": true,
+"loop": 1,
 "name": &"closed",
 "speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_11")
+}],
+"loop": 0,
+"name": &"open",
+"speed": 1.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -84,15 +92,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_10")
 }],
-"loop": false,
+"loop": 0,
 "name": &"opening",
 "speed": 8.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_11")
-}],
-"loop": false,
-"name": &"open",
-"speed": 1.0
 }]

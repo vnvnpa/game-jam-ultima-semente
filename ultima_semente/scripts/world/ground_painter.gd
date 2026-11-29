@@ -31,6 +31,9 @@ func _ready() -> void:
 	var terrain: Node = get_parent().get_node_or_null("Terrain")
 	if terrain != null:
 		(terrain as CanvasItem).visible = false
+		# O chão já é o TileMap: solta a imagem antiga do terreno (~2,3 MB de textura).
+		if terrain is Sprite2D:
+			(terrain as Sprite2D).texture = null
 
 
 func _pick_variant(rng: RandomNumberGenerator) -> int:
@@ -89,7 +92,7 @@ func _scatter_decor() -> void:
 		if kinds.is_empty():
 			continue
 		var rect: Rect2 = rz.get_rect().intersection(WorldLayout.WORLD_RECT.grow(-40.0))
-		for i in decor_per_region:
+		for i in roundi(float(decor_per_region) * Quality.decor_mult):
 			for attempt in 8:
 				var pos: Vector2 = rect.position + Vector2(rng.randf() * rect.size.x, rng.randf() * rect.size.y)
 				if WorldLayout.region_at(pos) != rz or WorldLayout.in_safe(pos) or WorldLayout.is_hostile(pos):

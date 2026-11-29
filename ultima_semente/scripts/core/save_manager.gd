@@ -41,7 +41,7 @@ static func default_data() -> Dictionary:
 			"kills": 0, "best_time": 0.0, "total_time": 0.0, "bosses_defeated": 0,
 			"biomass_total": 0, "max_level": 1,
 		},
-		"settings": {"music": 0.7, "sfx": 0.8, "reduce_fx": false, "damage_numbers": true, "keys": {}},
+		"settings": {"music": 0.7, "sfx": 0.8, "reduce_fx": false, "damage_numbers": true, "keys": {}, "quality": "auto", "fullscreen": false, "resolution": 0, "fps_cap": 60, "vsync": true},
 	}
 
 
@@ -133,6 +133,16 @@ func _sanitize(raw: Dictionary) -> Dictionary:
 		if typeof(raw_set.get("damage_numbers", true)) == TYPE_BOOL:
 			base_set["damage_numbers"] = raw_set["damage_numbers"]
 		base_set["keys"] = _sanitize_keys(raw_set.get("keys", {}))
+		var q: Variant = raw_set.get("quality", "auto")
+		if typeof(q) == TYPE_STRING and (q == "auto" or Quality.LEVELS.has(q)):
+			base_set["quality"] = q
+		if typeof(raw_set.get("fullscreen", false)) == TYPE_BOOL:
+			base_set["fullscreen"] = raw_set.get("fullscreen", false)
+		if typeof(raw_set.get("vsync", true)) == TYPE_BOOL:
+			base_set["vsync"] = raw_set.get("vsync", true)
+		base_set["resolution"] = clampi(_to_int(raw_set.get("resolution", 0)), 0, Quality.RESOLUTIONS.size() - 1)
+		var cap: int = _to_int(raw_set.get("fps_cap", 60), 60)
+		base_set["fps_cap"] = cap if cap == 30 or cap == 60 or cap == 0 else 60
 	d["settings"] = base_set
 	return d
 

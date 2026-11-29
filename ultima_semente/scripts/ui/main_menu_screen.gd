@@ -33,6 +33,12 @@ var _logo_t: float = 0.0
 
 
 func _ready() -> void:
+	if not Quality.menu_bg:
+		# Libera ~11 MB de texturas dos fundos em parallax.
+		for n in ["BgFar", "BgMid", "BgNear"]:
+			var bg: Node = get_node_or_null(n)
+			if bg != null:
+				bg.queue_free()
 	_setup_logo_animation()
 	for i in 70:
 		_spores.append({"x": randf(), "y": randf(), "s": randf_range(0.01, 0.04), "r": randf_range(1.5, 4.0), "c": randf()})
@@ -97,7 +103,7 @@ func _setup_logo_animation() -> void:
 
 
 func _update_logo(delta: float) -> void:
-	if _logo_atlas == null or GameManager.reduce_fx():
+	if _logo_atlas == null or GameManager.reduce_fx() or Quality.level == "batata":
 		return
 	_logo_t += delta
 	var frame: int = int(_logo_t * LOGO_FPS) % LOGO_FRAMES

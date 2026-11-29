@@ -1,11 +1,11 @@
-[gd_resource type="TileSet" load_steps=13 format=3]
+[gd_resource type="TileSet" format=3 uid="uid://bjt746fyyg3aa"]
 
-[ext_resource type="Texture2D" path="res://assets/art/world/tileset_floresta.png" id="1_tex"]
-[ext_resource type="Texture2D" path="res://assets/art/world/tileset_bacia.png" id="2_tex"]
-[ext_resource type="Texture2D" path="res://assets/art/world/tileset_santuario.png" id="3_tex"]
-[ext_resource type="Texture2D" path="res://assets/art/world/tileset_jardim.png" id="4_tex"]
-[ext_resource type="Texture2D" path="res://assets/art/world/tileset_estufa.png" id="5_tex"]
-[ext_resource type="Texture2D" path="res://assets/art/world/tileset_nucleo.png" id="6_tex"]
+[ext_resource type="Texture2D" uid="uid://wf3wb5iss1kt" path="res://assets/art/world/tileset_floresta.png" id="1_tex"]
+[ext_resource type="Texture2D" uid="uid://bq5jpgpd8tb26" path="res://assets/art/world/tileset_bacia.png" id="2_tex"]
+[ext_resource type="Texture2D" uid="uid://da4v1mdl4khru" path="res://assets/art/world/tileset_santuario.png" id="3_tex"]
+[ext_resource type="Texture2D" uid="uid://cvqwulxeu71kn" path="res://assets/art/world/tileset_jardim.png" id="4_tex"]
+[ext_resource type="Texture2D" uid="uid://r0raxvxjswu5" path="res://assets/art/world/tileset_estufa.png" id="5_tex"]
+[ext_resource type="Texture2D" uid="uid://c1mk2h54s62yg" path="res://assets/art/world/tileset_nucleo.png" id="6_tex"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_1"]
 texture = ExtResource("1_tex")
