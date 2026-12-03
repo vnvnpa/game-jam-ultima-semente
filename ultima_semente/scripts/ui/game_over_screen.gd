@@ -35,6 +35,8 @@ func setup(s: Dictionary) -> void:
 		var cause: String = str(s.get("cause", ""))
 		if cause == "oxigênio":
 			sub = "Causa: falta de oxigênio. Use os bolsões de ar e fique de olho na barra azul."
+		elif cause == "sangramento":
+			sub = "Causa: sangramento da Minhoca Kaizen. Solte-se com a Ruptura (Q) e mate-as antes que mordam."
 		elif cause == "esporos":
 			sub = "Causa: zonas de esporos. Mantenha-se em movimento."
 		else:

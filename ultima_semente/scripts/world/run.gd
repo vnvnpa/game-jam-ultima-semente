@@ -447,6 +447,8 @@ func add_xp(amount: int) -> void:
 	if gained > 0:
 		AudioManager.play_sfx("levelup")
 		fx_ring(player.global_position, 60.0, Color(1.0, 0.95, 0.5), 0.5)
+		if fun != null:
+			fun.on_level_up(gained)
 
 
 ## `duration` < 0 usa a duração padrão do BuffData (data/buffs).
@@ -553,7 +555,12 @@ func _on_nest_killed() -> void:
 func spawn_boss(id: String = "") -> bool:
 	if WorldLayout.boss_arena == null:
 		return false
-	boss = spawn_enemy(id if id != "" else boss_id, WorldLayout.boss_arena.global_position, 1.0)
+	return spawn_boss_at(id, WorldLayout.boss_arena.global_position)
+
+
+## Chefe em qualquer posição (os modos Infinito/Horda o invocam perto do jogador).
+func spawn_boss_at(id: String, pos: Vector2) -> bool:
+	boss = spawn_enemy(id if id != "" else boss_id, pos, 1.0)
 	if boss == null:
 		return false
 	boss_active = true

@@ -31,7 +31,9 @@ GameManager="*res://scripts/core/game_manager.gd"
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/size/mode=4
 window/stretch/mode="canvas_items"
+window/vsync/vsync_mode=0
 mouse_cursor/custom_image="res://assets/art/ui/cursor.png"
 mouse_cursor/custom_image_hotspot=Vector2(1, 1)
 

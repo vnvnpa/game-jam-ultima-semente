@@ -15,7 +15,17 @@ var summons: Array = []
 ## Máximo de Brotos invocados vivos ao mesmo tempo.
 @export var summon_cap: int = 24
 @export var pack_spread: float = 130.0
+@export_group("Agarrar e arremessar")
+## Perto do jogador o Guardião, em vez de ficar parado, agarra e arremessa (queda causa dano).
+@export var grab_throw_dist: float = 280.0
+@export var grab_throw_time: float = 0.4
+@export var grab_damage: float = 20.0
+@export var grab_cooldown: float = 9.0
+@export var grab_windup: float = 0.5
 @export_group("")
+
+var grab_cd: float = 4.0
+var grab_wind: float = 0.0
 
 
 func _behavior(delta: float, dir: Vector2, dist: float, _target: Vector2) -> Vector2:
@@ -24,18 +34,47 @@ func _behavior(delta: float, dir: Vector2, dist: float, _target: Vector2) -> Vec
 		play_event(&"phase2", 0.5)
 		run.notify("O Guardião enfurece! Fase 2.", Color(1.0, 0.5, 0.4), "boss")
 	var fast: float = 1.0 if phase == 1 else 0.7
+	var pl: Player = run.player
+	if grab_wind > 0.0:
+		grab_wind -= delta
+		if grab_wind <= 0.0:
+			_do_grab()
+		return Vector2.ZERO
 	if run.boss_immune_time <= 0.0:
 		slam_timer -= delta
 		summon_timer -= delta
+		grab_cd = maxf(0.0, grab_cd - delta)
 		if slam_timer <= 0.0:
 			slam_timer = 6.0 * fast
 			_pattern_slam()
 		if summon_timer <= 0.0:
-			summon_timer = 14.0 * fast
+			summon_timer = 7.0 * fast
 			_pattern_summon()
-	if dist > 110.0:
+	var reach: float = radius + Player.RADIUS + 30.0
+	if run.boss_immune_time <= 0.0 and grab_cd <= 0.0 and pl != null and not pl.dead and dist < reach:
+		grab_wind = grab_windup
+		play_event(&"slam", 0.5)
+		run.fx_ring(global_position, reach, Color(1.0, 0.6, 0.3), grab_windup)
+		return Vector2.ZERO
+	# Com o agarrão pronto, vai até o jogador; senão mantém distância.
+	var stop: float = 110.0
+	if grab_cd <= 0.0:
+		stop = radius + Player.RADIUS + 18.0
+	if dist > stop:
 		return _steer(dir) * speed * (1.0 if phase == 1 else 1.3)
 	return Vector2.ZERO
+
+
+func _do_grab() -> void:
+	var pl: Player = run.player
+	var reach: float = (radius + Player.RADIUS + 30.0) * 1.15
+	grab_cd = grab_cooldown * (1.0 if phase == 1 else 0.55)   # fase 2: mais urgência
+	if pl == null or pl.dead or global_position.distance_to(pl.global_position) > reach:
+		return   # errou: o jogador escapou durante o aviso
+	var away: Vector2 = (pl.global_position - global_position).normalized()
+	pl.apply_throw(away, grab_throw_dist, grab_throw_time, grab_damage)
+	run.fx_ring(global_position, 90.0, Color(1.0, 0.5, 0.3), 0.4)
+	AudioManager.play_sfx("boss", 0.9, -4.0)
 
 
 func _pattern_slam() -> void:

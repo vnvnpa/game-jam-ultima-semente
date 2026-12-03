@@ -3,6 +3,21 @@ class_name Enemy
 extends CharacterBody2D
 ## Inimigo genérico guiado por EnemyData. O comportamento muda conforme
 ## data.comportamento. Inimigos mortos nunca atacam (alive == false).
+## Inclui o Broto Voraz (que pode se enterrar e virar Minhoca Kaizen) e a própria Minhoca.
+
+const KAIZEN_MAX: int = 4               # Minhocas (vivas + em germinação) ao mesmo tempo
+const GERMINATE_TIME: float = 8.0       # segundos do Broto enterrado até virar Minhoca
+const KAIZEN_ABSORB: float = 0.08       # fração do melhor atributo da vítima que a Minhoca absorve
+const KAIZEN_MAX_HP: float = 600.0
+const KAIZEN_MAX_SPEED: float = 180.0
+const KAIZEN_LUNGE_MULT: float = 2.6    # velocidade da investida de mordida
+const KAIZEN_FIRST_MULT: float = 2.0    # a 1ª vítima (faminta) é presa pelo dobro do tempo
+const KAIZEN_PRISON_CHANCE: float = 0.3 # depois da 1ª vítima: chance de prender em vez de investir
+const FLEE_RADIUS: float = 170.0        # NPCs fogem de uma Minhoca que já atacou, dentro deste raio
+const STRUCT_REACT_CD: float = 8.0      # Estrutura de Raiz: espera entre projéteis de reação
+
+## Minhocas existentes (para os NPCs fugirem delas sem varrer todos os inimigos).
+static var kaizens: Array = []
 
 var run: Run = null
 var data: EnemyData = null
@@ -50,6 +65,25 @@ var latched: bool = false
 var latch_t: float = 0.0
 var latch_cd: float = 0.0
 var latch_off: Vector2 = Vector2.ZERO
+## Segundos desde o último dano sofrido (Ninho cura 1/s depois de 5 s sem dano).
+var since_hit: float = 99.0
+var struct_cd: float = 0.0
+## Broto Voraz: ao notar o jogador, pode se enterrar e virar Minhoca Kaizen.
+var noticed: bool = false
+var burrowed: bool = false
+var burrow_t: float = 0.0
+## Fuga de NPCs perto de uma Minhoca.
+var flee_t: float = 0.0
+var flee_vec: Vector2 = Vector2.ZERO
+## Minhoca Kaizen (mode: 0 procura, 1 prisão, 2 investida, 3 recuo).
+var victim: Node2D = null
+var victims: int = 0
+var bites_left: int = 0
+var lunge_left: int = 0
+var bit_this_lunge: bool = false
+var retreat_from: Vector2 = Vector2.ZERO
+var attach_off: Vector2 = Vector2.ZERO
+var atk_cd: float = 0.0
 
 @export var draw_placeholder: bool = true
 ## Para inimigos colocados direto no mapa (ex.: ninhos): dados usados ao iniciar a expedição.
@@ -106,6 +140,8 @@ func setup(r: Run, d: EnemyData, hp_mult: float, modifier: String) -> void:
 		knock_mult = 0.25
 	if d.comportamento == "ninho" or d.comportamento == "estrutura":
 		knock_mult = 0.0
+	if d.comportamento == "minhoca":
+		kaizens.append(self)
 	hp = max_hp
 	# O CircleShape2D da cena é "local to scene": cada inimigo tem o seu.
 	var circle: CircleShape2D = shape_node.shape as CircleShape2D
@@ -160,7 +196,7 @@ func play_event(anim: StringName, dur: float) -> void:
 ## Animação de base (sem evento); subclasses podem sobrescrever.
 func _base_anim() -> StringName:
 	var fr: SpriteFrames = sprite.sprite_frames
-	if latched and fr.has_animation(&"latch"):
+	if (latched or _k_biting()) and fr.has_animation(&"latch"):
 		return &"latch"
 	if data != null and data.comportamento == "veloz":
 		var names: Array = [&"walk", &"windup", &"charge", &"recover"]
@@ -227,7 +263,7 @@ func display_name() -> String:
 
 # ------------------------------------------------------------- dano
 func take_damage(amount: float, _tag: String = "") -> void:
-	if not alive or run == null:
+	if not alive or run == null or burrowed:
 		return
 	var mult: float = run.state.stat("elite_dmg_mult") if (elite or is_boss) else run.state.stat("common_dmg_mult")
 	var final_dmg: float = amount * mult
@@ -236,10 +272,13 @@ func take_damage(amount: float, _tag: String = "") -> void:
 	if is_boss and run.boss_immune_time > 0.0:
 		final_dmg = 0.0
 	hp -= final_dmg
+	since_hit = 0.0
 	flash = 1.0
 	if final_dmg > 0.0:
 		run.float_text(global_position + Vector2(0.0, -radius - 8.0), str(maxi(1, roundi(final_dmg))), Color(1.0, 0.95, 0.6))
 		AudioManager.play_sfx("hit", randf_range(0.9, 1.2), -7.0)
+	if hp > 0.0 and final_dmg > 0.0 and data != null and data.comportamento == "estrutura":
+		_structure_react()
 	if hp <= 0.0:
 		die()
 
@@ -280,6 +319,35 @@ func despawn() -> void:
 	visible = false
 	set_physics_process(false)
 	run.mark_dead(self)
+
+
+## Morte sem XP, Biomassa nem abate (vítima de Minhoca).
+func kill_silent() -> void:
+	if not alive:
+		return
+	alive = false
+	hp = 0.0
+	collision_layer = 0
+	if latched:
+		_release_latch(run.player if run != null else null)
+	_spawn_death_visual()
+	visible = false
+	set_physics_process(false)
+	run.mark_dead(self)
+
+
+## Dano de outra criatura (Minhoca): sem multiplicadores do jogador e sem recompensa.
+## Se matar, o atacante absorve parte dos atributos da vítima.
+func take_raw_damage(amount: float, killer: Enemy) -> void:
+	if not alive or run == null or burrowed or is_boss:
+		return
+	hp -= amount
+	since_hit = 0.0
+	flash = 1.0
+	if hp <= 0.0:
+		kill_silent()
+		if killer != null and is_instance_valid(killer) and killer.alive:
+			killer.absorb(self)
 
 
 func apply_knockback(v: Vector2) -> void:
@@ -329,6 +397,12 @@ func _physics_process(delta: float) -> void:
 		_apply_dot(poison_dps * delta)
 		if not alive:
 			return
+	since_hit += delta
+	if data.comportamento == "ninho" and since_hit > 5.0 and hp < max_hp:
+		hp = minf(max_hp, hp + delta)   # passivo do Ninho: 1 de vida por segundo
+	if burrowed:
+		_tick_burrow(delta)
+		return
 	var target: Vector2 = run.get_enemy_target_pos(global_position)
 	var to_t: Vector2 = target - global_position
 	var dist: float = to_t.length()
@@ -339,11 +413,16 @@ func _physics_process(delta: float) -> void:
 	if root_time > 0.0:
 		root_time -= delta
 	else:
-		move = _behavior(delta, dir, dist, target)
+		flee_t -= delta
+		if flee_t <= 0.0:
+			flee_t = 0.25
+			flee_vec = _compute_flee()
+		if flee_vec != Vector2.ZERO:
+			move = flee_vec * speed * 1.15   # foge de uma Minhoca que já atacou
+		else:
+			move = _behavior(delta, dir, dist, target)
 		if move.length() > 1.0:
 			look_dir = move.normalized()
-	if empower_time > 0.0:
-		move *= 1.3
 	if weaken_time > 0.0 and not is_boss:
 		move *= weaken_slow
 	knock = knock.move_toward(Vector2.ZERO, 1100.0 * delta)
@@ -365,10 +444,11 @@ func _physics_process(delta: float) -> void:
 			queue_redraw()
 
 
-## Só o Broto Voraz (entra_em_bolsao) atravessa as bolhas de ar.
+## Atravessam as bolhas de ar: Broto Voraz e Minhoca Kaizen (entra_em_bolsao) e qualquer
+## inimigo fortalecido por um Parasita de Sinal (empower_time > 0).
 func can_enter_safe() -> bool:
 	var d: EnemyData = _dd()
-	return d != null and d.entra_em_bolsao
+	return d != null and (d.entra_em_bolsao or empower_time > 0.0)
 
 
 func _steer(d: Vector2) -> Vector2:
@@ -379,7 +459,7 @@ func _steer(d: Vector2) -> Vector2:
 
 func _has_contact() -> bool:
 	var c: String = data.comportamento
-	return c != "distancia" and c != "ninho" and c != "estrutura" and c != "broto"
+	return c != "distancia" and c != "ninho" and c != "estrutura" and c != "broto" and c != "minhoca"
 
 
 func _try_contact() -> void:
@@ -390,7 +470,7 @@ func _try_contact() -> void:
 		return
 	var rr: float = radius + Player.RADIUS
 	if global_position.distance_squared_to(pl.global_position) <= rr * rr:
-		var dmg: float = damage * (1.25 if empower_time > 0.0 else 1.0)
+		var dmg: float = damage * (1.08 if empower_time > 0.0 else 1.0)
 		pl.take_damage(dmg, global_position)
 		contact_cd = maxf(0.5, data.intervalo_ataque)
 
@@ -402,7 +482,7 @@ func _behavior(delta: float, dir: Vector2, dist: float, target: Vector2) -> Vect
 	if c == "distancia":
 		return _b_ranged(delta, dir, dist)
 	if c == "esporideo":
-		return _b_spore(delta, dir)
+		return _b_spore(delta, dir, dist)
 	if c == "parasita":
 		return _b_parasite(delta, dir, dist)
 	if c == "ninho":
@@ -411,6 +491,8 @@ func _behavior(delta: float, dir: Vector2, dist: float, target: Vector2) -> Vect
 		return _b_structure(delta)
 	if c == "broto":
 		return _b_broto(delta, dir, dist, target)
+	if c == "minhoca":
+		return _b_minhoca(delta)
 	if c == "tanque":
 		return _steer(dir) * speed
 	return _b_chase(dir, dist, target)
@@ -429,6 +511,11 @@ func _b_broto(delta: float, dir: Vector2, dist: float, target: Vector2) -> Vecto
 		global_position = pl.global_position + latch_off
 		pl.take_dot(damage * delta)
 		return Vector2.ZERO
+	if not noticed and data.parametro_b > 0.0 and dist <= data.parametro_b:
+		noticed = true
+		if randf() < data.parametro_c and _kaizen_slot_free():
+			_start_burrow()
+			return Vector2.ZERO
 	latch_cd = maxf(0.0, latch_cd - delta)
 	if pl != null and not pl.dead and latch_cd <= 0.0:
 		var reach: float = radius + Player.RADIUS + 2.0
@@ -525,13 +612,24 @@ func _shoot(at: Vector2) -> void:
 	AudioManager.play_sfx("spit", randf_range(0.9, 1.1), -9.0)
 
 
-func _b_spore(delta: float, dir: Vector2) -> Vector2:
+## Esporídeo: rodeia o jogador (a `alcance_preferido`) deixando poças de esporos ao redor dele.
+func _b_spore(delta: float, dir: Vector2, dist: float) -> Vector2:
 	timer_a -= delta
 	if timer_a <= 0.0:
 		timer_a = data.intervalo_ataque
 		play_event(&"spore", 0.4)
 		run.spawn_spore_zone(global_position, data.parametro_a, data.parametro_b, 6.0)
-	return _steer(dir) * speed
+	var pref: float = data.alcance_preferido
+	if pref <= 0.0:
+		return _steer(dir) * speed
+	var m: Vector2 = Vector2.ZERO
+	if dist > pref + 40.0:
+		m = dir
+	elif dist < pref - 40.0:
+		m = -dir * 0.6
+	else:
+		m = dir.orthogonal() * strafe_side
+	return _steer(m) * speed
 
 
 func _b_parasite(delta: float, dir: Vector2, dist: float) -> Vector2:
@@ -544,8 +642,10 @@ func _b_parasite(delta: float, dir: Vector2, dist: float) -> Vector2:
 			if not is_instance_valid(e) or e == self:
 				continue
 			var en: Enemy = e
-			if en.alive and en.global_position.distance_squared_to(global_position) <= r2:
+			if en.alive and not en.burrowed and en.global_position.distance_squared_to(global_position) <= r2:
 				en.empower_time = 1.0
+				if not en.is_boss:
+					en.hp = minf(en.max_hp, en.hp + 0.5)
 	var pref: float = data.alcance_preferido
 	var m: Vector2 = Vector2.ZERO
 	if dist > pref + 30.0:
@@ -559,6 +659,7 @@ func _b_parasite(delta: float, dir: Vector2, dist: float) -> Vector2:
 
 ## Estrutura do Coração: parada, lança raízes telegrafadas sobre o jogador.
 func _b_structure(delta: float) -> Vector2:
+	struct_cd = maxf(0.0, struct_cd - delta)
 	timer_a -= delta
 	if timer_a <= 0.0:
 		timer_a = data.intervalo_ataque
@@ -591,6 +692,304 @@ func _b_nest(delta: float) -> Vector2:
 	return Vector2.ZERO
 
 
+# ------------------------------------------------ Estrutura de Raiz
+## Quando atacada, dispara um projétil no jogador (no máximo 1 a cada STRUCT_REACT_CD s).
+func _structure_react() -> void:
+	if struct_cd > 0.0:
+		return
+	var pl: Player = run.player
+	if pl == null or pl.dead:
+		return
+	struct_cd = STRUCT_REACT_CD
+	_shoot(pl.global_position)
+
+
+# ------------------------------------------------ Broto: germinação
+func _kaizen_slot_free() -> bool:
+	var n: int = 0
+	for e in run.enemies:
+		if not is_instance_valid(e):
+			continue
+		var en: Enemy = e
+		if en.alive and en.data != null and (en.burrowed or en.data.comportamento == "minhoca"):
+			n += 1
+	return n < KAIZEN_MAX
+
+
+func _start_burrow() -> void:
+	burrowed = true
+	burrow_t = GERMINATE_TIME
+	collision_layer = 0
+	velocity = Vector2.ZERO
+	if sprite != null:
+		sprite.visible = false
+	if shadow != null:
+		shadow.visible = false
+	queue_redraw()
+
+
+func _tick_burrow(delta: float) -> void:
+	burrow_t -= delta
+	queue_redraw()
+	if burrow_t > 0.0:
+		return
+	var pos: Vector2 = global_position
+	var m: Enemy = run.spawn_enemy("minhoca_kaizen", pos, 1.0)
+	if m != null:
+		if xp_value == 0:   # Broto invocado por chefe: a Minhoca também não rende (sem farm)
+			m.xp_value = 0
+			m.bio_min = 0
+			m.bio_max = 0
+		run.fx_burst(pos, Color(0.45, 0.3, 0.15), 10, 30.0)
+		run.fx_ring(pos, 36.0, Color(0.85, 0.47, 0.17), 0.4)
+		AudioManager.play_sfx("explosion", 1.4, -10.0)
+	despawn()   # o Broto some sem abate, XP nem Biomassa
+
+
+func _draw_mound() -> void:
+	var k: float = clampf(1.0 - burrow_t / GERMINATE_TIME, 0.0, 1.0)
+	var r: float = 9.0 + 7.0 * k
+	draw_circle(Vector2.ZERO, r, Color(0.3, 0.2, 0.12, 0.95))
+	draw_circle(Vector2(-2, -2), r * 0.6, Color(0.42, 0.3, 0.18, 0.95))
+	for i in 5:
+		var a: float = float(i) * TAU / 5.0 + 0.4
+		draw_line(Vector2.from_angle(a) * r * 0.5, Vector2.from_angle(a) * (r + 4.0 * k + sin(anim_t * 6.0 + float(i))), Color(0.15, 0.1, 0.06), 2.0)
+	if k > 0.7:
+		draw_arc(Vector2.ZERO, r + 4.0, 0.0, TAU, 20, Color(0.9, 0.4, 0.35, 0.4 + 0.4 * sin(anim_t * 12.0)), 2.0)
+
+
+# ------------------------------------------- fuga dos NPCs (Minhoca)
+func _compute_flee() -> Vector2:
+	if kaizens.is_empty() or latched or is_boss or data == null:
+		return Vector2.ZERO
+	var c: String = data.comportamento
+	if c == "ninho" or c == "estrutura" or c == "minhoca":
+		return Vector2.ZERO
+	var v: Vector2 = Vector2.ZERO
+	var keep: Array = []
+	for k in kaizens:
+		if not is_instance_valid(k):
+			continue
+		keep.append(k)
+		var m: Enemy = k
+		if not m.alive or m.burrowed or m.victims <= 0:
+			continue
+		var off: Vector2 = global_position - m.global_position
+		if off.length() < FLEE_RADIUS:
+			v += off.normalized()
+	kaizens = keep
+	return v.normalized()
+
+
+# ------------------------------------------------- Minhoca Kaizen
+func _k_biting() -> bool:
+	return data != null and data.comportamento == "minhoca" and (mode == 1 or mode == 2)
+
+
+func _b_minhoca(delta: float) -> Vector2:
+	atk_cd = maxf(0.0, atk_cd - delta)
+	if mode == 0:
+		return _k_seek()
+	if mode == 1:
+		return _k_prison(delta)
+	if mode == 2:
+		return _k_lunge(delta)
+	return _k_retreat(delta)
+
+
+func _k_radius(t: Node2D) -> float:
+	if t is Player:
+		return Player.RADIUS
+	return (t as Enemy).radius
+
+
+## Alvo mais próximo dentro de `rng`: o jogador ou qualquer criatura (menos Ninho, chefes, Estruturas e outras Minhocas).
+func _k_pick_target(rng: float, exclude: Node2D = null) -> Node2D:
+	var best: Node2D = null
+	var best_d: float = rng * rng
+	var pl: Player = run.player
+	if pl != null and not pl.dead and pl != exclude:
+		var dp: float = global_position.distance_squared_to(pl.global_position)
+		if dp < best_d:
+			best_d = dp
+			best = pl
+	for e in run.enemies:
+		if not is_instance_valid(e) or e == self or e == exclude:
+			continue
+		var en: Enemy = e
+		if not en.alive or en.burrowed or en.is_boss or en.data == null:
+			continue
+		var c: String = en.data.comportamento
+		if c == "ninho" or c == "minhoca" or c == "chefe" or c == "estrutura":
+			continue
+		var d: float = global_position.distance_squared_to(en.global_position)
+		if d < best_d:
+			best_d = d
+			best = en
+	return best
+
+
+func _k_seek() -> Vector2:
+	var t: Node2D = _k_pick_target(400.0)
+	if t == null and run.player != null and not run.player.dead:
+		t = run.player
+	if t == null:
+		return Vector2.ZERO
+	var to: Vector2 = t.global_position - global_position
+	var reach: float = radius + _k_radius(t) + 14.0
+	if to.length() <= reach and atk_cd <= 0.0:
+		_k_start_attack(t)
+		return Vector2.ZERO
+	return _steer(to.normalized()) * speed
+
+
+## 1ª vítima: prisão com o dobro do tempo (faminta). Depois: 30% prisão, 70% investida de mordida.
+func _k_start_attack(t: Node2D) -> void:
+	victim = t
+	var hungry: bool = victims == 0
+	victims += 1
+	var prison: bool = hungry or randf() < KAIZEN_PRISON_CHANCE
+	if prison:
+		var total: float = data.parametro_a * (KAIZEN_FIRST_MULT if hungry else 1.0)
+		if t is Player:
+			var hold: float = (t as Player).latch_attach(total)
+			if hold > 0.0:
+				latched = true
+				latch_t = hold
+				total = minf(total, hold)
+			else:
+				prison = false
+		else:
+			var en: Enemy = t as Enemy
+			en.root_time = maxf(en.root_time, total + 0.5)
+		if prison:
+			mode = 1
+			bites_left = maxi(1, int(total))
+			timer_b = 1.0
+			attach_off = (global_position - t.global_position).limit_length(radius + _k_radius(t))
+			return
+	mode = 2
+	lunge_left = 1
+	bit_this_lunge = false
+	timer_a = 0.3
+	charge_dir = (t.global_position - global_position).normalized()
+
+
+func _k_victim_ok() -> bool:
+	if victim == null or not is_instance_valid(victim):
+		return false
+	if victim is Player:
+		return not (victim as Player).dead
+	return (victim as Enemy).alive
+
+
+## Prisão: 1 mordida por segundo; a última deixa sangramento.
+func _k_prison(delta: float) -> Vector2:
+	var pl: Player = victim as Player if is_instance_valid(victim) else null
+	if not _k_victim_ok() or (pl != null and not pl.is_latched()):
+		_k_end_prison()
+		return Vector2.ZERO
+	global_position = victim.global_position + attach_off
+	knock = Vector2.ZERO
+	timer_b -= delta
+	if timer_b <= 0.0:
+		timer_b += 1.0
+		bites_left -= 1
+		_bite(victim, damage, bites_left <= 0)
+		if bites_left <= 0:
+			_k_end_prison()
+	return Vector2.ZERO
+
+
+func _k_end_prison() -> void:
+	var pl: Player = null
+	if is_instance_valid(victim) and victim is Player:
+		pl = victim as Player
+	if latched:
+		_release_latch(pl)
+	latched = false
+	retreat_from = victim.global_position if is_instance_valid(victim) else global_position
+	mode = 3
+	timer_a = 0.7
+	atk_cd = 1.2
+
+
+## Investida: uma mordida em quem está perto; se achar outra vítima junto, vira e morde de novo.
+func _k_lunge(delta: float) -> Vector2:
+	if not _k_victim_ok():
+		mode = 3
+		timer_a = 0.5
+		retreat_from = global_position - charge_dir * 10.0
+		return Vector2.ZERO
+	timer_a -= delta
+	if not bit_this_lunge:
+		var d: float = victim.global_position.distance_to(global_position)
+		if d <= radius + _k_radius(victim) + 4.0:
+			bit_this_lunge = true
+			_bite(victim, damage, true)
+	if timer_a <= 0.0:
+		if bit_this_lunge and lunge_left > 0 and _k_victim_ok():
+			var other: Node2D = _k_pick_target(130.0, victim)
+			if other != null:
+				victim = other
+				lunge_left -= 1
+				bit_this_lunge = false
+				timer_a = 0.3
+				charge_dir = (other.global_position - global_position).normalized()
+				return charge_dir * speed * KAIZEN_LUNGE_MULT
+		if _k_victim_ok():
+			retreat_from = victim.global_position
+		mode = 3
+		timer_a = 0.8
+		atk_cd = 1.5
+		return Vector2.ZERO
+	return charge_dir * speed * KAIZEN_LUNGE_MULT
+
+
+func _k_retreat(delta: float) -> Vector2:
+	timer_a -= delta
+	if timer_a <= 0.0:
+		mode = 0
+		victim = null
+		return Vector2.ZERO
+	var away: Vector2 = global_position - retreat_from
+	if away.length() < 1.0:
+		away = Vector2.from_angle(randf() * TAU)
+	return away.normalized() * speed
+
+
+func _bite(t: Node2D, dmg: float, bleed: bool) -> void:
+	var d: float = dmg * (1.08 if empower_time > 0.0 else 1.0)
+	if t is Player:
+		var pl: Player = t as Player
+		pl.take_damage(d, global_position)
+		if bleed:
+			pl.apply_bleed(data.parametro_c, data.parametro_b)
+	elif t is Enemy:
+		var en: Enemy = t as Enemy
+		en.take_raw_damage(d, self)
+		if bleed and en.alive:
+			en.apply_poison(data.parametro_c, data.parametro_b)
+
+
+## Ao matar um inimigo, ganha 8% do atributo em que ele mais supera a Minhoca (vida, dano ou velocidade).
+func absorb(v: Enemy) -> void:
+	if data == null or data.comportamento != "minhoca":
+		return
+	var r_hp: float = v.max_hp / maxf(max_hp, 1.0)
+	var r_dmg: float = v.damage / maxf(damage, 0.1)
+	var r_spd: float = v.speed / maxf(speed, 1.0)
+	if r_hp >= r_dmg and r_hp >= r_spd:
+		var g: float = v.max_hp * KAIZEN_ABSORB
+		max_hp = minf(KAIZEN_MAX_HP, max_hp + g)
+		hp = minf(max_hp, hp + g)
+	elif r_dmg >= r_spd:
+		damage += v.damage * KAIZEN_ABSORB
+	else:
+		speed = minf(KAIZEN_MAX_SPEED, speed + v.speed * KAIZEN_ABSORB)
+	run.fx_burst(global_position, Color(1.0, 0.4, 0.4), 6, 16.0)
+
+
 # ----------------------------------------------------------- desenho
 func _tint(c: Color) -> Color:
 	return c.lerp(Color(1, 1, 1), clampf(flash * 0.75, 0.0, 0.85))
@@ -598,6 +997,9 @@ func _tint(c: Color) -> Color:
 
 func _draw() -> void:
 	if _dd() == null:
+		return
+	if burrowed:
+		_draw_mound()
 		return
 	if draw_placeholder:
 		if Quality.shadows:

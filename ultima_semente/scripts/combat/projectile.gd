@@ -68,7 +68,7 @@ func _check_enemies(prev: Vector2) -> void:
 		if not is_instance_valid(e):
 			continue
 		var en: Enemy = e
-		if not en.alive:
+		if not en.alive or en.burrowed:
 			continue
 		var rr: float = radius + en.radius
 		var coarse: float = rr + step

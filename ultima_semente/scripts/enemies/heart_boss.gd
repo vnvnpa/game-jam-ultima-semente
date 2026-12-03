@@ -44,6 +44,19 @@ var echo_t: float = 0.0
 var echo_n: int = 0
 var echo_off: float = 0.0
 var echo_speed: float = 0.0
+var leash_note_cd: float = 0.0
+
+@export_group("Regeneração fora do círculo")
+## Se o jogador se afasta mais que isto (px) do Coração, ele para de atacar e se cura.
+## (As Estruturas ficam a 300 px: o círculo precisa ser maior que o anel delas.) 0 = desligado.
+@export var leash_radius: float = 460.0
+@export var leash_heal: float = 8.0
+@export_group("")
+
+
+func _out_of_circle() -> bool:
+	var pl: Player = run.player
+	return leash_radius > 0.0 and pl != null and not pl.dead and global_position.distance_to(pl.global_position) > leash_radius
 
 
 func _behavior(delta: float, _dir: Vector2, _dist: float, _target: Vector2) -> Vector2:
@@ -55,6 +68,14 @@ func _behavior(delta: float, _dir: Vector2, _dist: float, _target: Vector2) -> V
 		decision_t -= delta
 		if decision_t <= 0.0 and not decision_opened:
 			decision_opened = run.open_decision(self)
+		return Vector2.ZERO
+	if _out_of_circle():
+		leash_note_cd = maxf(0.0, leash_note_cd - delta)
+		if leash_note_cd <= 0.0:
+			leash_note_cd = 6.0
+			run.notify("A Rede se regenera enquanto você está longe!", Color(0.6, 1.0, 0.8), "")
+		var cap: float = max_hp if stage <= 1 else max_hp * STAGE2_AT
+		hp = minf(cap, hp + leash_heal * delta)
 		return Vector2.ZERO
 	var fast: float = 1.0
 	if stage == 2:

@@ -44,7 +44,7 @@ func _behavior(delta: float, dir: Vector2, dist: float, _target: Vector2) -> Vec
 		_pattern_roots()
 	summon_timer -= delta
 	if summon_timer <= 0.0:
-		summon_timer = 26.0 if phase == 1 else 18.0
+		summon_timer = 18.0 if phase == 1 else 9.0
 		_pattern_summon()
 	if dist > 280.0:
 		return _steer(dir) * speed

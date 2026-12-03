@@ -82,7 +82,7 @@ static func safe_push(pos: Vector2) -> Vector2:
 	return Vector2.ZERO
 
 
-## Há criatura viva dentro da bolha que contém `pos`? (só Brotos Vorazes conseguem entrar)
+## Há criatura viva dentro da bolha que contém `pos`? (Brotos, Minhocas e inimigos fortalecidos por Parasitas entram)
 static func safe_contested(pos: Vector2, enemies: Array) -> bool:
 	var st: Station = station_at(pos)
 	if st == null:
@@ -92,7 +92,7 @@ static func safe_contested(pos: Vector2, enemies: Array) -> bool:
 		if not is_instance_valid(e):
 			continue
 		var en: Enemy = e
-		if en.alive and en.global_position.distance_squared_to(st.global_position) <= r2:
+		if en.alive and not en.burrowed and en.global_position.distance_squared_to(st.global_position) <= r2:
 			return true
 	return false
 

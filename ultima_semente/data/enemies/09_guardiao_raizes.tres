@@ -8,7 +8,7 @@
 script = ExtResource("1_script")
 id = "guardiao_raizes"
 nome = "Guardião de Raízes"
-descricao = "Chefe regional do Santuário. Esmaga o chão e invoca larvas."
+descricao = "Chefe regional do Santuário. Esmaga o chão, invoca bandos de Brotos Vorazes e agarra o jogador para arremessá-lo longe."
 comportamento = "chefe"
 vida_maxima = 1800.0
 dano = 16.0

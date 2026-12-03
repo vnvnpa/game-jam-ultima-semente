@@ -8,7 +8,7 @@
 script = ExtResource("1_script")
 id = "parasita_sinal"
 nome = "Parasita de Sinal"
-descricao = "Fortalece os inimigos próximos. Mantém-se afastado do combate."
+descricao = "Fortalece os inimigos próximos: cura 1 de vida por segundo e +8% de dano. Os fortalecidos atravessam os bolsões de ar. Mantém-se afastado do combate."
 comportamento = "parasita"
 vida_maxima = 28.0
 dano = 4.0

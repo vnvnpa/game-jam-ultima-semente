@@ -80,6 +80,12 @@ var _pad_mode: bool = false
 var latch_time: float = 0.0
 var latch_count: int = 0
 var latch_immunity: float = 0.0
+## Arremesso (agarrão do Guardião) e sangramento (mordida da Minhoca Kaizen).
+var throw_t: float = 0.0
+var throw_vel: Vector2 = Vector2.ZERO
+var throw_dmg: float = 0.0
+var bleed_t: float = 0.0
+var bleed_dps: float = 0.0
 
 
 func setup(r: Run) -> void:
@@ -150,7 +156,7 @@ func take_damage(amount: float, _from_pos: Vector2 = Vector2.ZERO) -> void:
 
 
 ## Dano contínuo (esporos): sem tempo de invulnerabilidade.
-func take_dot(amount: float) -> void:
+func take_dot(amount: float, cause: String = "esporos") -> void:
 	if dead or run == null or run.ended or dash_t > 0.0:
 		return
 	var dmg: float = amount * run.state.stat("damage_taken_mult")
@@ -161,7 +167,7 @@ func take_dot(amount: float) -> void:
 		dmg -= absorbed
 	hp -= dmg
 	if hp <= 0.0:
-		_on_lethal("esporos")
+		_on_lethal(cause)
 
 
 ## Perda de vida direta (falta de oxigênio): ignora escudo e invulnerabilidade.
@@ -180,6 +186,7 @@ func _on_lethal(cause: String) -> void:
 		st.revive_used = true
 		hp = maxf(1.0, st.max_hp() * 0.1)
 		invuln = 2.0
+		bleed_t = 0.0
 		run.damage_area(global_position, 220.0, 0.0, 600.0, 0.0)
 		run.fx_ring(global_position, 220.0, Color(0.5, 1.0, 0.6), 0.6)
 		if cause == "oxigênio":
@@ -210,6 +217,11 @@ func _physics_process(delta: float) -> void:
 		if latch_time <= 0.0:
 			latch_time = 0.0
 			latch_immunity = latch_grace
+	if bleed_t > 0.0:
+		bleed_t -= delta
+		take_dot(bleed_dps * delta, "sangramento")
+		if dead:
+			return
 	cloud_cd = maxf(0.0, cloud_cd - delta)
 	dart_cd = maxf(0.0, dart_cd - delta)
 	carapace_cd = maxf(0.0, carapace_cd - delta)
@@ -241,7 +253,14 @@ func _physics_process(delta: float) -> void:
 			facing = input.normalized()
 	elif mouse_dir.length() > 6.0:
 		facing = mouse_dir.normalized()
-	if dash_t > 0.0:
+	var landed: bool = false
+	if throw_t > 0.0:
+		throw_t -= delta
+		invuln = maxf(invuln, 0.1)
+		velocity = throw_vel
+		if throw_t <= 0.0:
+			landed = true
+	elif dash_t > 0.0:
 		dash_t -= delta
 		velocity = dash_dir * dash_speed
 	elif latch_time > 0.0:
@@ -253,6 +272,10 @@ func _physics_process(delta: float) -> void:
 		clampf(global_position.x, 14.0, WorldLayout.WORLD_RECT.size.x - 14.0),
 		clampf(global_position.y, 14.0, WorldLayout.WORLD_RECT.size.y - 14.0))
 	global_position = clamped
+	if landed:
+		_land_throw()
+		if dead:
+			return
 	# habilidades
 	if Input.is_action_just_pressed("skill_1"):
 		use_pulse()
@@ -301,7 +324,7 @@ func _find_target() -> Enemy:
 		if not is_instance_valid(e):
 			continue
 		var en: Enemy = e
-		if not en.alive:
+		if not en.alive or en.burrowed:
 			continue
 		var d: float = global_position.distance_squared_to(en.global_position)
 		if d < best_d:
@@ -435,7 +458,7 @@ func use_emergency_pulse() -> void:
 
 
 func use_dash() -> void:
-	if dead or dash_cd > 0.0 or dash_t > 0.0:
+	if dead or dash_cd > 0.0 or dash_t > 0.0 or throw_t > 0.0:
 		return
 	break_latch()
 	var st: RunState = run.state
@@ -461,7 +484,7 @@ func is_latched() -> bool:
 
 ## Um Broto tenta agarrar. Retorna o tempo de prisão concedido, ou -1 se recusado.
 func latch_attach(hold: float) -> float:
-	if dead or run == null or run.ended or dash_t > 0.0:
+	if dead or run == null or run.ended or dash_t > 0.0 or throw_t > 0.0:
 		return -1.0
 	if latch_time > 0.0:
 		latch_count += 1   # já preso: pega carona até o fim da prisão atual
@@ -482,6 +505,31 @@ func latch_detach() -> void:
 	if latch_count == 0 and latch_time > 0.0:
 		latch_time = 0.0
 		latch_immunity = latch_grace * 0.5
+
+
+## Sangramento (mordida da Minhoca): dano por segundo por `duration` s. Não acumula, renova.
+func apply_bleed(dps: float, duration: float) -> void:
+	bleed_dps = maxf(bleed_dps if bleed_t > 0.0 else 0.0, dps)
+	bleed_t = maxf(bleed_t, duration)
+
+
+## Agarrão do Guardião: arremessa o jogador `dist` px na direção `dir` em `duration` s;
+## ao cair causa `dmg` de dano. Solta Brotos/Minhocas e cancela a Ruptura.
+func apply_throw(dir: Vector2, dist: float, duration: float, dmg: float) -> void:
+	if dead:
+		return
+	break_latch()
+	throw_t = maxf(0.05, duration)
+	throw_vel = dir.normalized() * (dist / throw_t)
+	throw_dmg = dmg
+	dash_t = 0.0
+	add_shake(5.0)
+
+
+func _land_throw() -> void:
+	invuln = 0.0
+	add_shake(7.0)
+	take_damage(throw_dmg)
 
 
 ## Ruptura Celular: arranca todos os Brotos e dá um respiro.
@@ -604,7 +652,7 @@ func _update_companions(delta: float) -> void:
 			if not is_instance_valid(e):
 				continue
 			var en: Enemy = e
-			if not en.alive:
+			if not en.alive or en.burrowed:
 				continue
 			var dd: float = cpos.distance_squared_to(en.global_position)
 			if dd < best_d:

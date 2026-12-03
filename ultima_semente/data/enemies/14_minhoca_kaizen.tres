@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/entities/enemy.tscn" id="2_scene"]
+[ext_resource type="SpriteFrames" path="res://assets/art/frames/minhoca.tres" id="3_frames"]
+
+[resource]
+script = ExtResource("1_script")
+id = "minhoca_kaizen"
+nome = "Minhoca Kaizen"
+descricao = "Forte e cega: ataca qualquer coisa. Ao matar um inimigo, absorve 8% do melhor atributo dele. Prende a vítima por 4 s mordendo uma vez por segundo, ou investe com mordidas rápidas. As mordidas causam sangramento por 8 s. Atravessa os bolsões de ar."
+comportamento = "minhoca"
+vida_maxima = 140.0
+dano = 8.0
+velocidade = 100.0
+experiencia = 12
+biomassa_minima = 15
+biomassa_maxima = 30
+raio = 9.0
+cor = Color(0.85, 0.47, 0.17, 1.0)
+cor_detalhe = Color(0.9, 0.95, 0.92, 1.0)
+intervalo_ataque = 1.0
+alcance_preferido = 0.0
+parametro_a = 4.0
+parametro_b = 8.0
+parametro_c = 2.0
+entra_em_bolsao = true
+cena = ExtResource("2_scene")
+frames = ExtResource("3_frames")

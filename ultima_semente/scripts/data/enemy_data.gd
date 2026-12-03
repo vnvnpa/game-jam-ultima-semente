@@ -5,7 +5,7 @@ extends Resource
 @export var id: String = ""
 @export var nome: String = "Larva-Fértil"
 @export_multiline var descricao: String = ""
-## perseguidor, veloz, distancia, tanque, esporideo, parasita, ninho, broto, chefe
+## perseguidor, veloz, distancia, tanque, esporideo, parasita, ninho, estrutura, broto, minhoca, chefe
 @export var comportamento: String = "perseguidor"
 @export var vida_maxima: float = 30.0
 @export var dano: float = 5.0
@@ -23,6 +23,9 @@ extends Resource
 ## Parâmetros livres por comportamento (ex.: multiplicador de investida).
 @export var parametro_a: float = 0.0
 @export var parametro_b: float = 0.0
+## broto: a = prisão (s), b = distância em que nota o jogador (px), c = chance (0 a 1) de se enterrar e virar Minhoca Kaizen.
+## minhoca: a = duração da prisão (s), b = duração do sangramento (s), c = dano/s do sangramento.
+@export var parametro_c: float = 0.0
 ## Só quem tem isto atravessa os bolsões de ar (ex.: Broto Voraz). Os demais são barrados pela bolha.
 @export var entra_em_bolsao: bool = false
 ## Bando: quantos surgem de uma vez nas ondas (1 = individual).

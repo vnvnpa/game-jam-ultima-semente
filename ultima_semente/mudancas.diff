@@ -1,0 +1,1933 @@
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/LEIA-ME_ATUALIZACAO_GDD2.md work/ultima_semente/LEIA-ME_ATUALIZACAO_GDD2.md
+--- real/game-jam-ultima-semente/ultima_semente/LEIA-ME_ATUALIZACAO_GDD2.md	1970-01-01 00:00:00.000000000 +0000
++++ work/ultima_semente/LEIA-ME_ATUALIZACAO_GDD2.md	2026-12-02 23:56:39.612200336 +0000
+@@ -0,0 +1,38 @@
++# Atualização GDD 2.0 (base: commit V:0.4)
++
++## ANTES DE TUDO
++1. **Apague a pasta `ultima_semente/ultima_semente/`** (aninhada, é o meu zip anterior, errado). O zip anterior não deve ser usado.
++2. Se o erro `Function "play_event()" not found` ainda aparecer, rode `git checkout -- .` (ou restaure o commit V:0.4) antes de aplicar este zip. Ele foi feito em cima dos arquivos reais e preserva `play_event`, sprites, `Quality`, etc.
++3. Extraia este zip na raiz do repositório (a pasta que contém `ultima_semente/`), mesclando.
++4. Abra no Godot (importa o novo `minhoca.png`) e rode:
++   `godot --headless --path . -s res://tools/smoke_test.gd` e `-s res://tools/smoke_broto.gd`
++   **Nada disso foi executado na Godot** (não tenho a engine aqui): só os validadores do projeto (`run_checks.py`), que mantêm os 2 avisos de sempre.
++
++## O que mudou
++Ver o topo de `PROGRESSO.md`. Arquivos: `enemy.gd`, `boss.gd`, `gardener.gd`, `heart_boss.gd`, `player.gd`, `projectile.gd`, `spawn_director.gd`, `run.gd`, `fun_mode.gd`, `world_layout.gd`, `game_over_screen.gd`, `enemy_data.gd`, `wave_profile.gd`, 6 `.tres` de inimigos alterados + `14_minhoca_kaizen.tres`, perfis de onda (03, 04, 05 + novo 06), `fun_gears_run.tscn`, `build_fun_modes.py`, manifest + sprite da Minhoca, `smoke_broto.gd`. `mudancas.diff` mostra tudo (exceto binários).
++
++## Contradições / lacunas no GDD 2.0 (o que decidi)
++1. **Anomalia**: dano 15 (catálogo) vs 10 (11.4). Usei 15.
++2. **Parasita**: 11.1 (cura 1/s, +8% dano, aliados atravessam bolsão) vs 11.2 (+30% velocidade, +25% dano). Usei 11.1.
++3. **Parasita na Floresta**: 11.1 diz que não aparece, mas a tabela de ondas da Floresta o inclui a partir de 1020 s. Mantive a tabela.
++4. **Bolsão**: 10.2/11.2 dizem que o Broto é o "único" que atravessa, mas Minhoca e aliados fortalecidos também atravessam. Reescreva o texto.
++5. **Prisão do Broto / respiro**: 11.3 diz prisão 0,8 s, imunidade 0,8 s e espera 0,5 s; a seção 20 fala em imunidade de 1,5 s; **os dados reais têm `latch_grace` 1,5 e `intervalo_ataque` 2,5**. NÃO mexi (mais fácil que o texto novo). Se quiser o texto: `Player.latch_grace = 0.8` (Inspector) e `13_broto_voraz.tres intervalo_ataque = 0.5`.
++6. **Dano do Broto**: 2,5/s (catálogo) vs "3" (parágrafo Agarrar). Mantive 2,5.
++7. **Numeração**: "11.3,5" e "(ver 10.2)" no catálogo apontam para seções erradas.
++8. **Minhoca, regras sobrepostas** (gruda 4 s / "ataque prisional mais raro" / 1ª vítima dura o dobro): implementei 1ª vítima = prisão 8 s; depois 30% prisão 4 s, 70% investida.
++9. **Minhoca, recompensa**: XP 12 e Biomassa 15–30, mas o Broto "não dá farm". Cada Broto que germina vira fonte de Biomassa. Mantive o GDD (exceto Minhoca de Broto invocado por chefe, sem recompensa). **Decida.**
++10. **Limite de Minhocas**: o GDD não diz. Coloquei 4 simultâneas (`Enemy.KAIZEN_MAX`). Sem isso, bandos de 5–8 Brotos viram dezenas.
++11. **Guardião, fase 2**: texto "o dobro de Brotos", números 8 → 12.
++12. **Estrutura de Raiz**: "espera 8 s" (catálogo) vs "a cada 4,5 s" (11.2/12.3). Interpretei: 4,5 s = raízes; 8 s = espera entre projéteis de reação (dano 5 = campo Dano do catálogo).
++13. **Coração, "círculo"**: o GDD não dá raio. Usei 460 px (`HeartBoss.leash_radius`) porque as Estruturas ficam a 300 px (o círculo da arena, 260, as deixaria de fora).
++14. **Parasitas no bolsão** (10.2): frase confusa e sem números. Implementei 5 a cada 10 s, máx. 10 vivos, fora da bolha, sem recompensa. **Modo Chefes não tem ondas**: ficou sem Parasitas.
++15. **Infinito/Horda, "chefe por nível"**: pode acontecer a cada nível; limitei a 1 por vez e fila de 1. Sem isso, seriam dezenas de chefes. Recompensa +40 Biomassa (suposição).
++16. **Engrenagens** compartilhava o perfil do Jardim (história). Criei `06_engrenagens.tres` para ligar os Parasitas sem afetar a fase 2.
++17. **Elites**: "1ª elite aos 150 s" (14.2) vs "a cada 210 s" (tabela do Jardim).
++18. **Esporídeo**: dano de contato 18, mas ele fica a 140 px: o dano quase nunca ocorre.
++19. Pilar 4 ("dano e velocidade não escalam") vs Minhoca absorvendo atributos e Parasita +8% de dano.
++
++## Não feito / a validar
++- Sangramento do Kael não tem efeito visual (só o texto de derrota). Mordida da Minhoca usa a animação `latch`; sem sons próprios.
++- Estrutura/Coração/chefes por nível: testes escritos mas não rodados.
++- O GDD no repositório (`docs/GDD_Projeto_Ultima_Semente.md`) continua na v1.2; coloque a 2.0 lá.
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/PROGRESSO.md work/ultima_semente/PROGRESSO.md
+--- real/game-jam-ultima-semente/ultima_semente/PROGRESSO.md	2026-11-29 13:53:53.000000000 +0000
++++ work/ultima_semente/PROGRESSO.md	2026-12-02 23:56:17.971126123 +0000
+@@ -1,5 +1,21 @@
+ # PROGRESSO — Última Semente
+ 
++## RODADA GDD 2.0 — Minhoca Kaizen, Parasitas no bolsão, chefe por nível (NOVO — não executado na Godot)
++Base: commit `V:0.4`. Edições **cirúrgicas** (nenhum arquivo foi reescrito); validadores do projeto mantêm só os 2 avisos de sempre.
++- **Minhoca Kaizen** (`data/enemies/14_minhoca_kaizen.tres`, `comportamento = "minhoca"`, sprite `assets/art/enemies/minhoca.png` + `frames/minhoca.tres`, gerador `tools/gen_minhoca_pixel.py`): cega, ataca qualquer coisa (jogador ou criaturas; não ataca Ninho, chefes, Estruturas nem outras Minhocas). 1ª vítima: prisão de 8 s (1 mordida/s, última com sangramento); depois 30% prisão de 4 s / 70% investida de mordida dupla. Sangramento 2/s por 8 s (`Player.apply_bleed`). Ao matar, absorve 8% do melhor atributo da vítima (tetos: 600 de vida, 180 de velocidade). NPCs fogem dela depois da 1ª vítima. **Atravessa os bolsões** (`entra_em_bolsao`). Máx. 4 ao mesmo tempo (`Enemy.KAIZEN_MAX`, suposição minha).
++- **Broto Voraz germina:** ao chegar a 360 px do jogador (`parametro_b`), 33% (`parametro_c`) se enterram por 8 s (intocáveis, montinho no chão) e viram Minhoca. Broto invocado por chefe gera Minhoca sem XP/Biomassa.
++- **Bolsões:** além do Broto e da Minhoca, **inimigos fortalecidos por um Parasita atravessam a bolha**. Bolha "comprometida" ignora enterrados.
++- **Parasita de Sinal:** agora cura 1 vida/s e dá +8% de dano (antes +30% de velocidade e +25% de dano). Não cura chefes.
++- **Parasitas no bolsão** (`WaveProfile.parasita_bolsao_*`): com o jogador dentro ou a ≤150 px da bolha, a cada 10 s nasce um bando de 5 (máx. 10 vivos, sem XP/Biomassa) fora da bolha. Ligado em Coração, Infinito, Horda e **Engrenagens (novo perfil `06_engrenagens.tres`, antes dividia o do Jardim)**. Modo Chefes não tem ondas, então não tem Parasitas.
++- **Esporídeo** (vida 35, dano 18): rodeia o jogador a 140 px deixando poças. **Casca-Túmulo** dano 25. **Anomalia** dano 15. **Ninho**: após 5 s sem dano cura 1/s.
++- **Guardião de Raízes:** invoca Brotos a cada 7 s (fase 2: ×0,7) e agarra/arremessa (280 px, 20 de dano; `Boss.grab_*`; `Player.apply_throw`). **Jardineiro**: invocação a cada 18 s / 9 s (fase 2).
++- **Estrutura de Raiz:** dano 5; quando atacada dispara um projétil no jogador (espera 8 s, `Enemy.STRUCT_REACT_CD`).
++- **Coração:** se o jogador passa de 460 px (`HeartBoss.leash_radius`) ele para de atacar e cura 8/s (limitado ao teto da etapa).
++- **Infinito e Horda:** a cada nível o jogador invoca um chefe (Guardião ou Jardineiro, sorteado) a 330–430 px, um por vez, fila máx. 1; derrotar dá +40 Biomassa e **não** encerra o modo (`FunMode.level_bosses`).
++- Tela de derrota ganhou a causa "sangramento".
++- `tools/smoke_broto.gd` ampliado (Minhoca, sangramento, arremesso, germinação, Parasita, Estrutura, chefe por nível). **Rodar na Godot:** `smoke_broto.gd` e `smoke_test.gd`.
++- Contradições do GDD 2.0 e suposições: ver `LEIA-ME_ATUALIZACAO_GDD2.md`.
++
+ ## MEDIÇÃO REAL (foto do usuário, Batata, menu de nível aberto, início da expedição)
+ FPS 30 (35,5 ms) • lógica 30 Hz • **RAM 55 MB (pico 55)** • Texturas 31 MB • Vídeo 45 MB • 808 nós • 150 draw calls. Memória OK para a meta. Falta medir EM COMBATE, com limite de FPS "Sem limite" e VSync desligado, para ver a capacidade real (F3 agora fica no canto inferior direito e mostra física, inimigos, projéteis).
+ 
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/assets/art/frames/minhoca.tres work/ultima_semente/assets/art/frames/minhoca.tres
+--- real/game-jam-ultima-semente/ultima_semente/assets/art/frames/minhoca.tres	1970-01-01 00:00:00.000000000 +0000
++++ work/ultima_semente/assets/art/frames/minhoca.tres	2026-12-01 09:06:45.919084907 +0000
+@@ -0,0 +1,178 @@
++[gd_resource type="SpriteFrames" load_steps=23 format=3]
++
++[ext_resource type="Texture2D" path="res://assets/art/enemies/minhoca.png" id="1_tex"]
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_1"]
++atlas = ExtResource("1_tex")
++region = Rect2(0, 0, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_2"]
++atlas = ExtResource("1_tex")
++region = Rect2(32, 0, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_3"]
++atlas = ExtResource("1_tex")
++region = Rect2(64, 0, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_4"]
++atlas = ExtResource("1_tex")
++region = Rect2(96, 0, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_5"]
++atlas = ExtResource("1_tex")
++region = Rect2(0, 32, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_6"]
++atlas = ExtResource("1_tex")
++region = Rect2(32, 32, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_7"]
++atlas = ExtResource("1_tex")
++region = Rect2(64, 32, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_8"]
++atlas = ExtResource("1_tex")
++region = Rect2(96, 32, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_9"]
++atlas = ExtResource("1_tex")
++region = Rect2(128, 32, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_10"]
++atlas = ExtResource("1_tex")
++region = Rect2(160, 32, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_11"]
++atlas = ExtResource("1_tex")
++region = Rect2(0, 64, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_12"]
++atlas = ExtResource("1_tex")
++region = Rect2(32, 64, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_13"]
++atlas = ExtResource("1_tex")
++region = Rect2(64, 64, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_14"]
++atlas = ExtResource("1_tex")
++region = Rect2(96, 64, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_15"]
++atlas = ExtResource("1_tex")
++region = Rect2(0, 96, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_16"]
++atlas = ExtResource("1_tex")
++region = Rect2(32, 96, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_17"]
++atlas = ExtResource("1_tex")
++region = Rect2(0, 128, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_18"]
++atlas = ExtResource("1_tex")
++region = Rect2(32, 128, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_19"]
++atlas = ExtResource("1_tex")
++region = Rect2(64, 128, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_20"]
++atlas = ExtResource("1_tex")
++region = Rect2(96, 128, 32, 32)
++
++[sub_resource type="AtlasTexture" id="AtlasTexture_21"]
++atlas = ExtResource("1_tex")
++region = Rect2(128, 128, 32, 32)
++
++[resource]
++animations = [{
++"frames": [{
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_1")
++}, {
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_2")
++}, {
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_3")
++}, {
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_4")
++}],
++"loop": true,
++"name": &"idle",
++"speed": 6.0
++}, {
++"frames": [{
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_5")
++}, {
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_6")
++}, {
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_7")
++}, {
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_8")
++}, {
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_9")
++}, {
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_10")
++}],
++"loop": true,
++"name": &"walk",
++"speed": 12.0
++}, {
++"frames": [{
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_11")
++}, {
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_12")
++}, {
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_13")
++}, {
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_14")
++}],
++"loop": true,
++"name": &"latch",
++"speed": 12.0
++}, {
++"frames": [{
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_15")
++}, {
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_16")
++}],
++"loop": false,
++"name": &"hurt",
++"speed": 10.0
++}, {
++"frames": [{
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_17")
++}, {
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_18")
++}, {
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_19")
++}, {
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_20")
++}, {
++"duration": 1.0,
++"texture": SubResource("AtlasTexture_21")
++}],
++"loop": false,
++"name": &"death",
++"speed": 12.0
++}]
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/assets/art/manifest.json work/ultima_semente/assets/art/manifest.json
+--- real/game-jam-ultima-semente/ultima_semente/assets/art/manifest.json	2026-11-22 01:51:25.000000000 +0000
++++ work/ultima_semente/assets/art/manifest.json	2026-12-01 09:06:35.917943487 +0000
+@@ -1224,5 +1224,48 @@
+     "loop": false
+    }
+   ]
++ },
++ "enemies/minhoca.png": {
++  "frame": [
++   32,
++   32
++  ],
++  "anims": [
++   {
++    "name": "idle",
++    "row": 0,
++    "frames": 4,
++    "fps": 6,
++    "loop": true
++   },
++   {
++    "name": "walk",
++    "row": 1,
++    "frames": 6,
++    "fps": 12,
++    "loop": true
++   },
++   {
++    "name": "latch",
++    "row": 2,
++    "frames": 4,
++    "fps": 12,
++    "loop": true
++   },
++   {
++    "name": "hurt",
++    "row": 3,
++    "frames": 2,
++    "fps": 10,
++    "loop": false
++   },
++   {
++    "name": "death",
++    "row": 4,
++    "frames": 5,
++    "fps": 12,
++    "loop": false
++   }
++  ]
+  }
+ }
+\ No newline at end of file
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/data/enemies/04_casca_tumulo.tres work/ultima_semente/data/enemies/04_casca_tumulo.tres
+--- real/game-jam-ultima-semente/ultima_semente/data/enemies/04_casca_tumulo.tres	2026-11-15 03:53:36.000000000 +0000
++++ work/ultima_semente/data/enemies/04_casca_tumulo.tres	2026-12-01 09:07:15.799900707 +0000
+@@ -11,7 +11,7 @@
+ descricao = "Tanque lento e resistente. Quase não é empurrado."
+ comportamento = "tanque"
+ vida_maxima = 150.0
+-dano = 12.0
++dano = 25.0
+ velocidade = 38.0
+ experiencia = 9
+ biomassa_minima = 3
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/data/enemies/05_esporideo.tres work/ultima_semente/data/enemies/05_esporideo.tres
+--- real/game-jam-ultima-semente/ultima_semente/data/enemies/05_esporideo.tres	2026-11-15 03:53:36.000000000 +0000
++++ work/ultima_semente/data/enemies/05_esporideo.tres	2026-12-01 09:07:15.801290998 +0000
+@@ -8,10 +8,10 @@
+ script = ExtResource("1_script")
+ id = "esporideo"
+ nome = "Esporídeo"
+-descricao = "Cria zonas de esporos perigosas no chão por onde passa."
++descricao = "Cria zonas de esporos perigosas no chão. Rodeia o jogador para cercá-lo de poças."
+ comportamento = "esporideo"
+-vida_maxima = 45.0
+-dano = 6.0
++vida_maxima = 35.0
++dano = 18.0
+ velocidade = 48.0
+ experiencia = 5
+ biomassa_minima = 3
+@@ -20,7 +20,7 @@
+ cor = Color(0.55, 0.65, 0.2, 1.0)
+ cor_detalhe = Color(0.9, 1.0, 0.4, 1.0)
+ intervalo_ataque = 3.0
+-alcance_preferido = 0.0
++alcance_preferido = 140.0
+ parametro_a = 40.0
+ parametro_b = 5.0
+ cena = ExtResource("2_scene")
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/data/enemies/06_parasita_sinal.tres work/ultima_semente/data/enemies/06_parasita_sinal.tres
+--- real/game-jam-ultima-semente/ultima_semente/data/enemies/06_parasita_sinal.tres	2026-11-15 03:53:36.000000000 +0000
++++ work/ultima_semente/data/enemies/06_parasita_sinal.tres	2026-12-01 09:07:15.801542533 +0000
+@@ -8,7 +8,7 @@
+ script = ExtResource("1_script")
+ id = "parasita_sinal"
+ nome = "Parasita de Sinal"
+-descricao = "Fortalece os inimigos próximos. Mantém-se afastado do combate."
++descricao = "Fortalece os inimigos próximos: cura 1 de vida por segundo e +8% de dano. Os fortalecidos atravessam os bolsões de ar. Mantém-se afastado do combate."
+ comportamento = "parasita"
+ vida_maxima = 28.0
+ dano = 4.0
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/data/enemies/07_anomalia.tres work/ultima_semente/data/enemies/07_anomalia.tres
+--- real/game-jam-ultima-semente/ultima_semente/data/enemies/07_anomalia.tres	2026-11-15 03:53:36.000000000 +0000
++++ work/ultima_semente/data/enemies/07_anomalia.tres	2026-12-01 09:07:15.801754630 +0000
+@@ -11,7 +11,7 @@
+ descricao = "Elite com um modificador especial: Blindada, Veloz, Explosiva ou Regenerante."
+ comportamento = "perseguidor"
+ vida_maxima = 160.0
+-dano = 10.0
++dano = 15.0
+ velocidade = 75.0
+ experiencia = 20
+ biomassa_minima = 8
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/data/enemies/08_ninho.tres work/ultima_semente/data/enemies/08_ninho.tres
+--- real/game-jam-ultima-semente/ultima_semente/data/enemies/08_ninho.tres	2026-11-15 03:53:36.000000000 +0000
++++ work/ultima_semente/data/enemies/08_ninho.tres	2026-12-01 09:07:15.801961292 +0000
+@@ -8,7 +8,7 @@
+ script = ExtResource("1_script")
+ id = "ninho"
+ nome = "Ninho"
+-descricao = "Casulo que gera larvas. Destruí-lo rende muita Biomassa."
++descricao = "Casulo que gera larvas. Destruí-lo rende muita Biomassa. Após 5 s sem levar dano, cura 1 de vida por segundo."
+ comportamento = "ninho"
+ vida_maxima = 240.0
+ dano = 0.0
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/data/enemies/09_guardiao_raizes.tres work/ultima_semente/data/enemies/09_guardiao_raizes.tres
+--- real/game-jam-ultima-semente/ultima_semente/data/enemies/09_guardiao_raizes.tres	2026-11-15 03:53:36.000000000 +0000
++++ work/ultima_semente/data/enemies/09_guardiao_raizes.tres	2026-12-01 09:07:15.802162295 +0000
+@@ -8,7 +8,7 @@
+ script = ExtResource("1_script")
+ id = "guardiao_raizes"
+ nome = "Guardião de Raízes"
+-descricao = "Chefe regional do Santuário. Esmaga o chão e invoca larvas."
++descricao = "Chefe regional do Santuário. Esmaga o chão, invoca bandos de Brotos Vorazes e agarra o jogador para arremessá-lo longe."
+ comportamento = "chefe"
+ vida_maxima = 1800.0
+ dano = 16.0
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/data/enemies/12_estrutura_raiz.tres work/ultima_semente/data/enemies/12_estrutura_raiz.tres
+--- real/game-jam-ultima-semente/ultima_semente/data/enemies/12_estrutura_raiz.tres	2026-11-15 03:53:36.000000000 +0000
++++ work/ultima_semente/data/enemies/12_estrutura_raiz.tres	2026-12-01 09:07:15.802642555 +0000
+@@ -8,10 +8,10 @@
+ script = ExtResource("1_script")
+ id = "estrutura_raiz"
+ nome = "Estrutura de Raiz"
+-descricao = "Pilar vivo que protege o núcleo da Rede Raiz. Lança raízes telegrafadas contra o intruso."
++descricao = "Pilar vivo que protege o núcleo da Rede Raiz. Lança raízes telegrafadas contra o intruso e, quando atacado, dispara um projétil nele (espera de 8 s)."
+ comportamento = "estrutura"
+ vida_maxima = 320.0
+-dano = 0.0
++dano = 5.0
+ velocidade = 0.0
+ experiencia = 25
+ biomassa_minima = 5
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/data/enemies/13_broto_voraz.tres work/ultima_semente/data/enemies/13_broto_voraz.tres
+--- real/game-jam-ultima-semente/ultima_semente/data/enemies/13_broto_voraz.tres	2026-11-22 01:51:23.000000000 +0000
++++ work/ultima_semente/data/enemies/13_broto_voraz.tres	2026-12-01 09:07:15.803398254 +0000
+@@ -8,7 +8,7 @@
+ script = ExtResource("1_script")
+ id = "broto_voraz"
+ nome = "Broto Voraz"
+-descricao = "Frágil, rápido e sempre em bando. É o único que atravessa os bolsões de ar. Se grudar em você, prende seus movimentos por 0,8 s: mate-o, use o Pulso ou a Ruptura (Q) para se soltar."
++descricao = "Frágil, rápido e sempre em bando. Atravessa os bolsões de ar (junto com a Minhoca Kaizen). Se grudar em você, prende seus movimentos por 0,8 s: mate-o, use o Pulso ou a Ruptura (Q) para se soltar. Ao notar você, um terço se enterra e vira Minhoca Kaizen."
+ comportamento = "broto"
+ vida_maxima = 8.0
+ dano = 2.5
+@@ -22,7 +22,8 @@
+ intervalo_ataque = 2.5
+ alcance_preferido = 0.0
+ parametro_a = 0.8
+-parametro_b = 0.0
++parametro_b = 360.0
++parametro_c = 0.33
+ entra_em_bolsao = true
+ grupo_min = 5
+ grupo_max = 8
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/data/enemies/14_minhoca_kaizen.tres work/ultima_semente/data/enemies/14_minhoca_kaizen.tres
+--- real/game-jam-ultima-semente/ultima_semente/data/enemies/14_minhoca_kaizen.tres	1970-01-01 00:00:00.000000000 +0000
++++ work/ultima_semente/data/enemies/14_minhoca_kaizen.tres	2026-12-01 09:07:15.803484795 +0000
+@@ -0,0 +1,29 @@
++[gd_resource type="Resource" script_class="EnemyData" load_steps=4 format=3]
++
++[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_script"]
++[ext_resource type="PackedScene" path="res://scenes/entities/enemy.tscn" id="2_scene"]
++[ext_resource type="SpriteFrames" path="res://assets/art/frames/minhoca.tres" id="3_frames"]
++
++[resource]
++script = ExtResource("1_script")
++id = "minhoca_kaizen"
++nome = "Minhoca Kaizen"
++descricao = "Forte e cega: ataca qualquer coisa. Ao matar um inimigo, absorve 8% do melhor atributo dele. Prende a vítima por 4 s mordendo uma vez por segundo, ou investe com mordidas rápidas. As mordidas causam sangramento por 8 s. Atravessa os bolsões de ar."
++comportamento = "minhoca"
++vida_maxima = 140.0
++dano = 8.0
++velocidade = 100.0
++experiencia = 12
++biomassa_minima = 15
++biomassa_maxima = 30
++raio = 9.0
++cor = Color(0.85, 0.47, 0.17, 1.0)
++cor_detalhe = Color(0.9, 0.95, 0.92, 1.0)
++intervalo_ataque = 1.0
++alcance_preferido = 0.0
++parametro_a = 4.0
++parametro_b = 8.0
++parametro_c = 2.0
++entra_em_bolsao = true
++cena = ExtResource("2_scene")
++frames = ExtResource("3_frames")
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/data/waves/03_coracao.tres work/ultima_semente/data/waves/03_coracao.tres
+--- real/game-jam-ultima-semente/ultima_semente/data/waves/03_coracao.tres	2026-11-22 01:51:25.000000000 +0000
++++ work/ultima_semente/data/waves/03_coracao.tres	2026-12-01 09:07:15.797547556 +0000
+@@ -108,3 +108,7 @@
+ elite_ids = ["blindada", "veloz", "explosiva", "regenerante"]
+ bolsao_intervalo = 9.0
+ bolsao_bando = 6
++parasita_bolsao_intervalo = 10.0
++parasita_bolsao_bando = 5
++parasita_bolsao_max = 10
++parasita_bolsao_perto = 150.0
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/data/waves/04_infinito.tres work/ultima_semente/data/waves/04_infinito.tres
+--- real/game-jam-ultima-semente/ultima_semente/data/waves/04_infinito.tres	2026-11-22 01:51:25.000000000 +0000
++++ work/ultima_semente/data/waves/04_infinito.tres	2026-12-01 09:07:15.797894318 +0000
+@@ -125,3 +125,7 @@
+ elite_ids = ["blindada", "veloz", "explosiva", "regenerante"]
+ bolsao_intervalo = 8.0
+ bolsao_bando = 6
++parasita_bolsao_intervalo = 10.0
++parasita_bolsao_bando = 5
++parasita_bolsao_max = 10
++parasita_bolsao_perto = 150.0
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/data/waves/05_horda.tres work/ultima_semente/data/waves/05_horda.tres
+--- real/game-jam-ultima-semente/ultima_semente/data/waves/05_horda.tres	2026-11-22 01:51:25.000000000 +0000
++++ work/ultima_semente/data/waves/05_horda.tres	2026-12-01 09:07:15.798115188 +0000
+@@ -83,3 +83,7 @@
+ elite_ids = ["blindada", "veloz", "explosiva", "regenerante"]
+ bolsao_intervalo = 6.0
+ bolsao_bando = 7
++parasita_bolsao_intervalo = 10.0
++parasita_bolsao_bando = 5
++parasita_bolsao_max = 10
++parasita_bolsao_perto = 150.0
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/data/waves/06_engrenagens.tres work/ultima_semente/data/waves/06_engrenagens.tres
+--- real/game-jam-ultima-semente/ultima_semente/data/waves/06_engrenagens.tres	1970-01-01 00:00:00.000000000 +0000
++++ work/ultima_semente/data/waves/06_engrenagens.tres	2026-12-01 09:07:15.798429012 +0000
+@@ -0,0 +1,114 @@
++[gd_resource type="Resource" script_class="WaveProfile" load_steps=9 format=3]
++
++[ext_resource type="Script" path="res://scripts/data/wave_profile.gd" id="1_script"]
++[ext_resource type="Script" path="res://scripts/data/wave_stage.gd" id="2_stage"]
++
++[sub_resource type="Resource" id="Resource_1"]
++script = ExtResource("2_stage")
++nome = "Aprendizado"
++inicio = 0.0
++pesos = {
++"larva_fertil": 100
++}
++lote = 1
++max_elites = 1
++
++[sub_resource type="Resource" id="Resource_2"]
++script = ExtResource("2_stage")
++nome = "Exploração"
++inicio = 180.0
++pesos = {
++"larva_fertil": 70,
++"cortarraiz": 30
++}
++lote = 1
++max_elites = 1
++
++[sub_resource type="Resource" id="Resource_3"]
++script = ExtResource("2_stage")
++nome = "Ameaça crescente"
++inicio = 420.0
++pesos = {
++"larva_fertil": 45,
++"cortarraiz": 25,
++"flor_ruptura": 20,
++"esporideo": 10,
++"broto_voraz": 4
++}
++lote = 1
++max_elites = 1
++
++[sub_resource type="Resource" id="Resource_4"]
++script = ExtResource("2_stage")
++nome = "Grupos combinados"
++inicio = 720.0
++pesos = {
++"larva_fertil": 30,
++"cortarraiz": 20,
++"flor_ruptura": 16,
++"esporideo": 12,
++"casca_tumulo": 12,
++"broto_voraz": 6
++}
++lote = 2
++max_elites = 2
++
++[sub_resource type="Resource" id="Resource_5"]
++script = ExtResource("2_stage")
++nome = "Crise biológica"
++inicio = 1020.0
++pesos = {
++"larva_fertil": 24,
++"cortarraiz": 16,
++"flor_ruptura": 14,
++"esporideo": 10,
++"casca_tumulo": 12,
++"parasita_sinal": 10,
++"broto_voraz": 7
++}
++lote = 2
++max_elites = 3
++
++[sub_resource type="Resource" id="Resource_6"]
++script = ExtResource("2_stage")
++nome = "Desafio principal"
++inicio = 1320.0
++pesos = {
++"larva_fertil": 24,
++"cortarraiz": 16,
++"flor_ruptura": 14,
++"esporideo": 10,
++"casca_tumulo": 12,
++"parasita_sinal": 10,
++"broto_voraz": 7
++}
++lote = 2
++max_elites = 3
++
++[resource]
++script = ExtResource("1_script")
++id = "engrenagens"
++stages = [SubResource("Resource_1"), SubResource("Resource_2"), SubResource("Resource_3"), SubResource("Resource_4"), SubResource("Resource_5"), SubResource("Resource_6")]
++cap_inicio = 10.0
++cap_fim = 45.0
++tempo_rampa = 1320.0
++limite_maximo = 70
++intervalo_inicio = 1.5
++intervalo_fim = 0.6
++escala_vida_max = 0.5
++dist_min = 250.0
++dist_max = 700.0
++chefe_mult_limite = 0.4
++chefe_mult_intervalo = 1.3
++elite_intervalo = 210.0
++elite_nova_tentativa = 3.0
++elite_espera_cheio = 20.0
++elite_dist_min = 350.0
++elite_dist_max = 650.0
++elite_ids = ["blindada", "veloz", "explosiva", "regenerante"]
++bolsao_intervalo = 9.0
++bolsao_bando = 5
++parasita_bolsao_intervalo = 10.0
++parasita_bolsao_bando = 5
++parasita_bolsao_max = 10
++parasita_bolsao_perto = 150.0
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/scenes/world/fun_gears_run.tscn work/ultima_semente/scenes/world/fun_gears_run.tscn
+--- real/game-jam-ultima-semente/ultima_semente/scenes/world/fun_gears_run.tscn	2026-11-20 02:57:49.000000000 +0000
++++ work/ultima_semente/scenes/world/fun_gears_run.tscn	2026-12-01 09:07:15.798940299 +0000
+@@ -90,7 +90,7 @@
+ 
+ [node name="SpawnDirector" type="Node" parent="World"]
+ script = ExtResource("19_spawn_dire")
+-profile_id = "jardim"
++profile_id = "engrenagens"
+ time_offset = 300.0
+ first_elite_time = 200.0
+ unique_name_in_owner = true
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/scripts/combat/projectile.gd work/ultima_semente/scripts/combat/projectile.gd
+--- real/game-jam-ultima-semente/ultima_semente/scripts/combat/projectile.gd	2026-11-28 00:51:40.000000000 +0000
++++ work/ultima_semente/scripts/combat/projectile.gd	2026-12-01 21:32:07.091599086 +0000
+@@ -68,7 +68,7 @@
+ 		if not is_instance_valid(e):
+ 			continue
+ 		var en: Enemy = e
+-		if not en.alive:
++		if not en.alive or en.burrowed:
+ 			continue
+ 		var rr: float = radius + en.radius
+ 		var coarse: float = rr + step
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/scripts/data/enemy_data.gd work/ultima_semente/scripts/data/enemy_data.gd
+--- real/game-jam-ultima-semente/ultima_semente/scripts/data/enemy_data.gd	2026-11-22 01:51:25.000000000 +0000
++++ work/ultima_semente/scripts/data/enemy_data.gd	2026-12-01 09:07:15.796357301 +0000
+@@ -5,7 +5,7 @@
+ @export var id: String = ""
+ @export var nome: String = "Larva-Fértil"
+ @export_multiline var descricao: String = ""
+-## perseguidor, veloz, distancia, tanque, esporideo, parasita, ninho, broto, chefe
++## perseguidor, veloz, distancia, tanque, esporideo, parasita, ninho, estrutura, broto, minhoca, chefe
+ @export var comportamento: String = "perseguidor"
+ @export var vida_maxima: float = 30.0
+ @export var dano: float = 5.0
+@@ -23,6 +23,9 @@
+ ## Parâmetros livres por comportamento (ex.: multiplicador de investida).
+ @export var parametro_a: float = 0.0
+ @export var parametro_b: float = 0.0
++## broto: a = prisão (s), b = distância em que nota o jogador (px), c = chance (0 a 1) de se enterrar e virar Minhoca Kaizen.
++## minhoca: a = duração da prisão (s), b = duração do sangramento (s), c = dano/s do sangramento.
++@export var parametro_c: float = 0.0
+ ## Só quem tem isto atravessa os bolsões de ar (ex.: Broto Voraz). Os demais são barrados pela bolha.
+ @export var entra_em_bolsao: bool = false
+ ## Bando: quantos surgem de uma vez nas ondas (1 = individual).
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/scripts/data/wave_profile.gd work/ultima_semente/scripts/data/wave_profile.gd
+--- real/game-jam-ultima-semente/ultima_semente/scripts/data/wave_profile.gd	2026-11-22 01:51:25.000000000 +0000
++++ work/ultima_semente/scripts/data/wave_profile.gd	2026-12-01 09:07:15.796867340 +0000
+@@ -30,3 +30,13 @@
+ ## bolha, a cada tantos segundos um bando de Brotos é enviado atrás dele (0 = desligado, como na Floresta).
+ @export var bolsao_intervalo: float = 0.0
+ @export var bolsao_bando: int = 6
++@export_group("Parasitas no bolsão")
++## Com o jogador dentro ou perto de uma bolha de ar: a cada tantos segundos surge um bando de Parasitas de Sinal
++## junto à bolha (eles fortalecem os inimigos, que passam a atravessar a bolha). 0 = desligado.
++@export var parasita_bolsao_intervalo: float = 0.0
++@export var parasita_bolsao_bando: int = 5
++## Máximo de Parasitas de Sinal vivos ao mesmo tempo por causa deste efeito.
++@export var parasita_bolsao_max: int = 10
++## Distância (px) além da borda da bolha que ainda conta como "perto".
++@export var parasita_bolsao_perto: float = 150.0
++@export_group("")
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/scripts/enemies/boss.gd work/ultima_semente/scripts/enemies/boss.gd
+--- real/game-jam-ultima-semente/ultima_semente/scripts/enemies/boss.gd	2026-11-22 01:51:25.000000000 +0000
++++ work/ultima_semente/scripts/enemies/boss.gd	2026-12-01 21:32:07.090571605 +0000
+@@ -15,8 +15,18 @@
+ ## Máximo de Brotos invocados vivos ao mesmo tempo.
+ @export var summon_cap: int = 24
+ @export var pack_spread: float = 130.0
++@export_group("Agarrar e arremessar")
++## Perto do jogador o Guardião, em vez de ficar parado, agarra e arremessa (queda causa dano).
++@export var grab_throw_dist: float = 280.0
++@export var grab_throw_time: float = 0.4
++@export var grab_damage: float = 20.0
++@export var grab_cooldown: float = 9.0
++@export var grab_windup: float = 0.5
+ @export_group("")
+ 
++var grab_cd: float = 4.0
++var grab_wind: float = 0.0
++
+ 
+ func _behavior(delta: float, dir: Vector2, dist: float, _target: Vector2) -> Vector2:
+ 	if phase == 1 and hp < max_hp * 0.5:
+@@ -24,20 +34,49 @@
+ 		play_event(&"phase2", 0.5)
+ 		run.notify("O Guardião enfurece! Fase 2.", Color(1.0, 0.5, 0.4), "boss")
+ 	var fast: float = 1.0 if phase == 1 else 0.7
++	var pl: Player = run.player
++	if grab_wind > 0.0:
++		grab_wind -= delta
++		if grab_wind <= 0.0:
++			_do_grab()
++		return Vector2.ZERO
+ 	if run.boss_immune_time <= 0.0:
+ 		slam_timer -= delta
+ 		summon_timer -= delta
++		grab_cd = maxf(0.0, grab_cd - delta)
+ 		if slam_timer <= 0.0:
+ 			slam_timer = 6.0 * fast
+ 			_pattern_slam()
+ 		if summon_timer <= 0.0:
+-			summon_timer = 14.0 * fast
++			summon_timer = 7.0 * fast
+ 			_pattern_summon()
+-	if dist > 110.0:
++	var reach: float = radius + Player.RADIUS + 30.0
++	if run.boss_immune_time <= 0.0 and grab_cd <= 0.0 and pl != null and not pl.dead and dist < reach:
++		grab_wind = grab_windup
++		play_event(&"slam", 0.5)
++		run.fx_ring(global_position, reach, Color(1.0, 0.6, 0.3), grab_windup)
++		return Vector2.ZERO
++	# Com o agarrão pronto, vai até o jogador; senão mantém distância.
++	var stop: float = 110.0
++	if grab_cd <= 0.0:
++		stop = radius + Player.RADIUS + 18.0
++	if dist > stop:
+ 		return _steer(dir) * speed * (1.0 if phase == 1 else 1.3)
+ 	return Vector2.ZERO
+ 
+ 
++func _do_grab() -> void:
++	var pl: Player = run.player
++	var reach: float = (radius + Player.RADIUS + 30.0) * 1.15
++	grab_cd = grab_cooldown * (1.0 if phase == 1 else 0.55)   # fase 2: mais urgência
++	if pl == null or pl.dead or global_position.distance_to(pl.global_position) > reach:
++		return   # errou: o jogador escapou durante o aviso
++	var away: Vector2 = (pl.global_position - global_position).normalized()
++	pl.apply_throw(away, grab_throw_dist, grab_throw_time, grab_damage)
++	run.fx_ring(global_position, 90.0, Color(1.0, 0.5, 0.3), 0.4)
++	AudioManager.play_sfx("boss", 0.9, -4.0)
++
++
+ func _pattern_slam() -> void:
+ 	play_event(&"slam", 0.75)
+ 	var pl: Player = run.player
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/scripts/enemies/enemy.gd work/ultima_semente/scripts/enemies/enemy.gd
+--- real/game-jam-ultima-semente/ultima_semente/scripts/enemies/enemy.gd	2026-11-28 00:51:40.000000000 +0000
++++ work/ultima_semente/scripts/enemies/enemy.gd	2026-12-01 09:08:39.935435041 +0000
+@@ -3,6 +3,21 @@
+ extends CharacterBody2D
+ ## Inimigo genérico guiado por EnemyData. O comportamento muda conforme
+ ## data.comportamento. Inimigos mortos nunca atacam (alive == false).
++## Inclui o Broto Voraz (que pode se enterrar e virar Minhoca Kaizen) e a própria Minhoca.
++
++const KAIZEN_MAX: int = 4               # Minhocas (vivas + em germinação) ao mesmo tempo
++const GERMINATE_TIME: float = 8.0       # segundos do Broto enterrado até virar Minhoca
++const KAIZEN_ABSORB: float = 0.08       # fração do melhor atributo da vítima que a Minhoca absorve
++const KAIZEN_MAX_HP: float = 600.0
++const KAIZEN_MAX_SPEED: float = 180.0
++const KAIZEN_LUNGE_MULT: float = 2.6    # velocidade da investida de mordida
++const KAIZEN_FIRST_MULT: float = 2.0    # a 1ª vítima (faminta) é presa pelo dobro do tempo
++const KAIZEN_PRISON_CHANCE: float = 0.3 # depois da 1ª vítima: chance de prender em vez de investir
++const FLEE_RADIUS: float = 170.0        # NPCs fogem de uma Minhoca que já atacou, dentro deste raio
++const STRUCT_REACT_CD: float = 8.0      # Estrutura de Raiz: espera entre projéteis de reação
++
++## Minhocas existentes (para os NPCs fugirem delas sem varrer todos os inimigos).
++static var kaizens: Array = []
+ 
+ var run: Run = null
+ var data: EnemyData = null
+@@ -50,6 +65,25 @@
+ var latch_t: float = 0.0
+ var latch_cd: float = 0.0
+ var latch_off: Vector2 = Vector2.ZERO
++## Segundos desde o último dano sofrido (Ninho cura 1/s depois de 5 s sem dano).
++var since_hit: float = 99.0
++var struct_cd: float = 0.0
++## Broto Voraz: ao notar o jogador, pode se enterrar e virar Minhoca Kaizen.
++var noticed: bool = false
++var burrowed: bool = false
++var burrow_t: float = 0.0
++## Fuga de NPCs perto de uma Minhoca.
++var flee_t: float = 0.0
++var flee_vec: Vector2 = Vector2.ZERO
++## Minhoca Kaizen (mode: 0 procura, 1 prisão, 2 investida, 3 recuo).
++var victim: Node2D = null
++var victims: int = 0
++var bites_left: int = 0
++var lunge_left: int = 0
++var bit_this_lunge: bool = false
++var retreat_from: Vector2 = Vector2.ZERO
++var attach_off: Vector2 = Vector2.ZERO
++var atk_cd: float = 0.0
+ 
+ @export var draw_placeholder: bool = true
+ ## Para inimigos colocados direto no mapa (ex.: ninhos): dados usados ao iniciar a expedição.
+@@ -106,6 +140,8 @@
+ 		knock_mult = 0.25
+ 	if d.comportamento == "ninho" or d.comportamento == "estrutura":
+ 		knock_mult = 0.0
++	if d.comportamento == "minhoca":
++		kaizens.append(self)
+ 	hp = max_hp
+ 	# O CircleShape2D da cena é "local to scene": cada inimigo tem o seu.
+ 	var circle: CircleShape2D = shape_node.shape as CircleShape2D
+@@ -160,7 +196,7 @@
+ ## Animação de base (sem evento); subclasses podem sobrescrever.
+ func _base_anim() -> StringName:
+ 	var fr: SpriteFrames = sprite.sprite_frames
+-	if latched and fr.has_animation(&"latch"):
++	if (latched or _k_biting()) and fr.has_animation(&"latch"):
+ 		return &"latch"
+ 	if data != null and data.comportamento == "veloz":
+ 		var names: Array = [&"walk", &"windup", &"charge", &"recover"]
+@@ -227,7 +263,7 @@
+ 
+ # ------------------------------------------------------------- dano
+ func take_damage(amount: float, _tag: String = "") -> void:
+-	if not alive or run == null:
++	if not alive or run == null or burrowed:
+ 		return
+ 	var mult: float = run.state.stat("elite_dmg_mult") if (elite or is_boss) else run.state.stat("common_dmg_mult")
+ 	var final_dmg: float = amount * mult
+@@ -236,10 +272,13 @@
+ 	if is_boss and run.boss_immune_time > 0.0:
+ 		final_dmg = 0.0
+ 	hp -= final_dmg
++	since_hit = 0.0
+ 	flash = 1.0
+ 	if final_dmg > 0.0:
+ 		run.float_text(global_position + Vector2(0.0, -radius - 8.0), str(maxi(1, roundi(final_dmg))), Color(1.0, 0.95, 0.6))
+ 		AudioManager.play_sfx("hit", randf_range(0.9, 1.2), -7.0)
++	if hp > 0.0 and final_dmg > 0.0 and data != null and data.comportamento == "estrutura":
++		_structure_react()
+ 	if hp <= 0.0:
+ 		die()
+ 
+@@ -282,6 +321,35 @@
+ 	run.mark_dead(self)
+ 
+ 
++## Morte sem XP, Biomassa nem abate (vítima de Minhoca).
++func kill_silent() -> void:
++	if not alive:
++		return
++	alive = false
++	hp = 0.0
++	collision_layer = 0
++	if latched:
++		_release_latch(run.player if run != null else null)
++	_spawn_death_visual()
++	visible = false
++	set_physics_process(false)
++	run.mark_dead(self)
++
++
++## Dano de outra criatura (Minhoca): sem multiplicadores do jogador e sem recompensa.
++## Se matar, o atacante absorve parte dos atributos da vítima.
++func take_raw_damage(amount: float, killer: Enemy) -> void:
++	if not alive or run == null or burrowed or is_boss:
++		return
++	hp -= amount
++	since_hit = 0.0
++	flash = 1.0
++	if hp <= 0.0:
++		kill_silent()
++		if killer != null and is_instance_valid(killer) and killer.alive:
++			killer.absorb(self)
++
++
+ func apply_knockback(v: Vector2) -> void:
+ 	knock += v * knock_mult
+ 	if knock.length() > 650.0:
+@@ -329,6 +397,12 @@
+ 		_apply_dot(poison_dps * delta)
+ 		if not alive:
+ 			return
++	since_hit += delta
++	if data.comportamento == "ninho" and since_hit > 5.0 and hp < max_hp:
++		hp = minf(max_hp, hp + delta)   # passivo do Ninho: 1 de vida por segundo
++	if burrowed:
++		_tick_burrow(delta)
++		return
+ 	var target: Vector2 = run.get_enemy_target_pos(global_position)
+ 	var to_t: Vector2 = target - global_position
+ 	var dist: float = to_t.length()
+@@ -339,11 +413,16 @@
+ 	if root_time > 0.0:
+ 		root_time -= delta
+ 	else:
+-		move = _behavior(delta, dir, dist, target)
++		flee_t -= delta
++		if flee_t <= 0.0:
++			flee_t = 0.25
++			flee_vec = _compute_flee()
++		if flee_vec != Vector2.ZERO:
++			move = flee_vec * speed * 1.15   # foge de uma Minhoca que já atacou
++		else:
++			move = _behavior(delta, dir, dist, target)
+ 		if move.length() > 1.0:
+ 			look_dir = move.normalized()
+-	if empower_time > 0.0:
+-		move *= 1.3
+ 	if weaken_time > 0.0 and not is_boss:
+ 		move *= weaken_slow
+ 	knock = knock.move_toward(Vector2.ZERO, 1100.0 * delta)
+@@ -365,10 +444,11 @@
+ 			queue_redraw()
+ 
+ 
+-## Só o Broto Voraz (entra_em_bolsao) atravessa as bolhas de ar.
++## Atravessam as bolhas de ar: Broto Voraz e Minhoca Kaizen (entra_em_bolsao) e qualquer
++## inimigo fortalecido por um Parasita de Sinal (empower_time > 0).
+ func can_enter_safe() -> bool:
+ 	var d: EnemyData = _dd()
+-	return d != null and d.entra_em_bolsao
++	return d != null and (d.entra_em_bolsao or empower_time > 0.0)
+ 
+ 
+ func _steer(d: Vector2) -> Vector2:
+@@ -379,7 +459,7 @@
+ 
+ func _has_contact() -> bool:
+ 	var c: String = data.comportamento
+-	return c != "distancia" and c != "ninho" and c != "estrutura" and c != "broto"
++	return c != "distancia" and c != "ninho" and c != "estrutura" and c != "broto" and c != "minhoca"
+ 
+ 
+ func _try_contact() -> void:
+@@ -390,7 +470,7 @@
+ 		return
+ 	var rr: float = radius + Player.RADIUS
+ 	if global_position.distance_squared_to(pl.global_position) <= rr * rr:
+-		var dmg: float = damage * (1.25 if empower_time > 0.0 else 1.0)
++		var dmg: float = damage * (1.08 if empower_time > 0.0 else 1.0)
+ 		pl.take_damage(dmg, global_position)
+ 		contact_cd = maxf(0.5, data.intervalo_ataque)
+ 
+@@ -402,7 +482,7 @@
+ 	if c == "distancia":
+ 		return _b_ranged(delta, dir, dist)
+ 	if c == "esporideo":
+-		return _b_spore(delta, dir)
++		return _b_spore(delta, dir, dist)
+ 	if c == "parasita":
+ 		return _b_parasite(delta, dir, dist)
+ 	if c == "ninho":
+@@ -411,6 +491,8 @@
+ 		return _b_structure(delta)
+ 	if c == "broto":
+ 		return _b_broto(delta, dir, dist, target)
++	if c == "minhoca":
++		return _b_minhoca(delta)
+ 	if c == "tanque":
+ 		return _steer(dir) * speed
+ 	return _b_chase(dir, dist, target)
+@@ -429,6 +511,11 @@
+ 		global_position = pl.global_position + latch_off
+ 		pl.take_dot(damage * delta)
+ 		return Vector2.ZERO
++	if not noticed and data.parametro_b > 0.0 and dist <= data.parametro_b:
++		noticed = true
++		if randf() < data.parametro_c and _kaizen_slot_free():
++			_start_burrow()
++			return Vector2.ZERO
+ 	latch_cd = maxf(0.0, latch_cd - delta)
+ 	if pl != null and not pl.dead and latch_cd <= 0.0:
+ 		var reach: float = radius + Player.RADIUS + 2.0
+@@ -525,13 +612,24 @@
+ 	AudioManager.play_sfx("spit", randf_range(0.9, 1.1), -9.0)
+ 
+ 
+-func _b_spore(delta: float, dir: Vector2) -> Vector2:
++## Esporídeo: rodeia o jogador (a `alcance_preferido`) deixando poças de esporos ao redor dele.
++func _b_spore(delta: float, dir: Vector2, dist: float) -> Vector2:
+ 	timer_a -= delta
+ 	if timer_a <= 0.0:
+ 		timer_a = data.intervalo_ataque
+ 		play_event(&"spore", 0.4)
+ 		run.spawn_spore_zone(global_position, data.parametro_a, data.parametro_b, 6.0)
+-	return _steer(dir) * speed
++	var pref: float = data.alcance_preferido
++	if pref <= 0.0:
++		return _steer(dir) * speed
++	var m: Vector2 = Vector2.ZERO
++	if dist > pref + 40.0:
++		m = dir
++	elif dist < pref - 40.0:
++		m = -dir * 0.6
++	else:
++		m = dir.orthogonal() * strafe_side
++	return _steer(m) * speed
+ 
+ 
+ func _b_parasite(delta: float, dir: Vector2, dist: float) -> Vector2:
+@@ -544,8 +642,10 @@
+ 			if not is_instance_valid(e) or e == self:
+ 				continue
+ 			var en: Enemy = e
+-			if en.alive and en.global_position.distance_squared_to(global_position) <= r2:
++			if en.alive and not en.burrowed and en.global_position.distance_squared_to(global_position) <= r2:
+ 				en.empower_time = 1.0
++				if not en.is_boss:
++					en.hp = minf(en.max_hp, en.hp + 0.5)
+ 	var pref: float = data.alcance_preferido
+ 	var m: Vector2 = Vector2.ZERO
+ 	if dist > pref + 30.0:
+@@ -559,6 +659,7 @@
+ 
+ ## Estrutura do Coração: parada, lança raízes telegrafadas sobre o jogador.
+ func _b_structure(delta: float) -> Vector2:
++	struct_cd = maxf(0.0, struct_cd - delta)
+ 	timer_a -= delta
+ 	if timer_a <= 0.0:
+ 		timer_a = data.intervalo_ataque
+@@ -591,6 +692,304 @@
+ 	return Vector2.ZERO
+ 
+ 
++# ------------------------------------------------ Estrutura de Raiz
++## Quando atacada, dispara um projétil no jogador (no máximo 1 a cada STRUCT_REACT_CD s).
++func _structure_react() -> void:
++	if struct_cd > 0.0:
++		return
++	var pl: Player = run.player
++	if pl == null or pl.dead:
++		return
++	struct_cd = STRUCT_REACT_CD
++	_shoot(pl.global_position)
++
++
++# ------------------------------------------------ Broto: germinação
++func _kaizen_slot_free() -> bool:
++	var n: int = 0
++	for e in run.enemies:
++		if not is_instance_valid(e):
++			continue
++		var en: Enemy = e
++		if en.alive and en.data != null and (en.burrowed or en.data.comportamento == "minhoca"):
++			n += 1
++	return n < KAIZEN_MAX
++
++
++func _start_burrow() -> void:
++	burrowed = true
++	burrow_t = GERMINATE_TIME
++	collision_layer = 0
++	velocity = Vector2.ZERO
++	if sprite != null:
++		sprite.visible = false
++	if shadow != null:
++		shadow.visible = false
++	queue_redraw()
++
++
++func _tick_burrow(delta: float) -> void:
++	burrow_t -= delta
++	queue_redraw()
++	if burrow_t > 0.0:
++		return
++	var pos: Vector2 = global_position
++	var m: Enemy = run.spawn_enemy("minhoca_kaizen", pos, 1.0)
++	if m != null:
++		if xp_value == 0:   # Broto invocado por chefe: a Minhoca também não rende (sem farm)
++			m.xp_value = 0
++			m.bio_min = 0
++			m.bio_max = 0
++		run.fx_burst(pos, Color(0.45, 0.3, 0.15), 10, 30.0)
++		run.fx_ring(pos, 36.0, Color(0.85, 0.47, 0.17), 0.4)
++		AudioManager.play_sfx("explosion", 1.4, -10.0)
++	despawn()   # o Broto some sem abate, XP nem Biomassa
++
++
++func _draw_mound() -> void:
++	var k: float = clampf(1.0 - burrow_t / GERMINATE_TIME, 0.0, 1.0)
++	var r: float = 9.0 + 7.0 * k
++	draw_circle(Vector2.ZERO, r, Color(0.3, 0.2, 0.12, 0.95))
++	draw_circle(Vector2(-2, -2), r * 0.6, Color(0.42, 0.3, 0.18, 0.95))
++	for i in 5:
++		var a: float = float(i) * TAU / 5.0 + 0.4
++		draw_line(Vector2.from_angle(a) * r * 0.5, Vector2.from_angle(a) * (r + 4.0 * k + sin(anim_t * 6.0 + float(i))), Color(0.15, 0.1, 0.06), 2.0)
++	if k > 0.7:
++		draw_arc(Vector2.ZERO, r + 4.0, 0.0, TAU, 20, Color(0.9, 0.4, 0.35, 0.4 + 0.4 * sin(anim_t * 12.0)), 2.0)
++
++
++# ------------------------------------------- fuga dos NPCs (Minhoca)
++func _compute_flee() -> Vector2:
++	if kaizens.is_empty() or latched or is_boss or data == null:
++		return Vector2.ZERO
++	var c: String = data.comportamento
++	if c == "ninho" or c == "estrutura" or c == "minhoca":
++		return Vector2.ZERO
++	var v: Vector2 = Vector2.ZERO
++	var keep: Array = []
++	for k in kaizens:
++		if not is_instance_valid(k):
++			continue
++		keep.append(k)
++		var m: Enemy = k
++		if not m.alive or m.burrowed or m.victims <= 0:
++			continue
++		var off: Vector2 = global_position - m.global_position
++		if off.length() < FLEE_RADIUS:
++			v += off.normalized()
++	kaizens = keep
++	return v.normalized()
++
++
++# ------------------------------------------------- Minhoca Kaizen
++func _k_biting() -> bool:
++	return data != null and data.comportamento == "minhoca" and (mode == 1 or mode == 2)
++
++
++func _b_minhoca(delta: float) -> Vector2:
++	atk_cd = maxf(0.0, atk_cd - delta)
++	if mode == 0:
++		return _k_seek()
++	if mode == 1:
++		return _k_prison(delta)
++	if mode == 2:
++		return _k_lunge(delta)
++	return _k_retreat(delta)
++
++
++func _k_radius(t: Node2D) -> float:
++	if t is Player:
++		return Player.RADIUS
++	return (t as Enemy).radius
++
++
++## Alvo mais próximo dentro de `rng`: o jogador ou qualquer criatura (menos Ninho, chefes, Estruturas e outras Minhocas).
++func _k_pick_target(rng: float, exclude: Node2D = null) -> Node2D:
++	var best: Node2D = null
++	var best_d: float = rng * rng
++	var pl: Player = run.player
++	if pl != null and not pl.dead and pl != exclude:
++		var dp: float = global_position.distance_squared_to(pl.global_position)
++		if dp < best_d:
++			best_d = dp
++			best = pl
++	for e in run.enemies:
++		if not is_instance_valid(e) or e == self or e == exclude:
++			continue
++		var en: Enemy = e
++		if not en.alive or en.burrowed or en.is_boss or en.data == null:
++			continue
++		var c: String = en.data.comportamento
++		if c == "ninho" or c == "minhoca" or c == "chefe" or c == "estrutura":
++			continue
++		var d: float = global_position.distance_squared_to(en.global_position)
++		if d < best_d:
++			best_d = d
++			best = en
++	return best
++
++
++func _k_seek() -> Vector2:
++	var t: Node2D = _k_pick_target(400.0)
++	if t == null and run.player != null and not run.player.dead:
++		t = run.player
++	if t == null:
++		return Vector2.ZERO
++	var to: Vector2 = t.global_position - global_position
++	var reach: float = radius + _k_radius(t) + 14.0
++	if to.length() <= reach and atk_cd <= 0.0:
++		_k_start_attack(t)
++		return Vector2.ZERO
++	return _steer(to.normalized()) * speed
++
++
++## 1ª vítima: prisão com o dobro do tempo (faminta). Depois: 30% prisão, 70% investida de mordida.
++func _k_start_attack(t: Node2D) -> void:
++	victim = t
++	var hungry: bool = victims == 0
++	victims += 1
++	var prison: bool = hungry or randf() < KAIZEN_PRISON_CHANCE
++	if prison:
++		var total: float = data.parametro_a * (KAIZEN_FIRST_MULT if hungry else 1.0)
++		if t is Player:
++			var hold: float = (t as Player).latch_attach(total)
++			if hold > 0.0:
++				latched = true
++				latch_t = hold
++				total = minf(total, hold)
++			else:
++				prison = false
++		else:
++			var en: Enemy = t as Enemy
++			en.root_time = maxf(en.root_time, total + 0.5)
++		if prison:
++			mode = 1
++			bites_left = maxi(1, int(total))
++			timer_b = 1.0
++			attach_off = (global_position - t.global_position).limit_length(radius + _k_radius(t))
++			return
++	mode = 2
++	lunge_left = 1
++	bit_this_lunge = false
++	timer_a = 0.3
++	charge_dir = (t.global_position - global_position).normalized()
++
++
++func _k_victim_ok() -> bool:
++	if victim == null or not is_instance_valid(victim):
++		return false
++	if victim is Player:
++		return not (victim as Player).dead
++	return (victim as Enemy).alive
++
++
++## Prisão: 1 mordida por segundo; a última deixa sangramento.
++func _k_prison(delta: float) -> Vector2:
++	var pl: Player = victim as Player if is_instance_valid(victim) else null
++	if not _k_victim_ok() or (pl != null and not pl.is_latched()):
++		_k_end_prison()
++		return Vector2.ZERO
++	global_position = victim.global_position + attach_off
++	knock = Vector2.ZERO
++	timer_b -= delta
++	if timer_b <= 0.0:
++		timer_b += 1.0
++		bites_left -= 1
++		_bite(victim, damage, bites_left <= 0)
++		if bites_left <= 0:
++			_k_end_prison()
++	return Vector2.ZERO
++
++
++func _k_end_prison() -> void:
++	var pl: Player = null
++	if is_instance_valid(victim) and victim is Player:
++		pl = victim as Player
++	if latched:
++		_release_latch(pl)
++	latched = false
++	retreat_from = victim.global_position if is_instance_valid(victim) else global_position
++	mode = 3
++	timer_a = 0.7
++	atk_cd = 1.2
++
++
++## Investida: uma mordida em quem está perto; se achar outra vítima junto, vira e morde de novo.
++func _k_lunge(delta: float) -> Vector2:
++	if not _k_victim_ok():
++		mode = 3
++		timer_a = 0.5
++		retreat_from = global_position - charge_dir * 10.0
++		return Vector2.ZERO
++	timer_a -= delta
++	if not bit_this_lunge:
++		var d: float = victim.global_position.distance_to(global_position)
++		if d <= radius + _k_radius(victim) + 4.0:
++			bit_this_lunge = true
++			_bite(victim, damage, true)
++	if timer_a <= 0.0:
++		if bit_this_lunge and lunge_left > 0 and _k_victim_ok():
++			var other: Node2D = _k_pick_target(130.0, victim)
++			if other != null:
++				victim = other
++				lunge_left -= 1
++				bit_this_lunge = false
++				timer_a = 0.3
++				charge_dir = (other.global_position - global_position).normalized()
++				return charge_dir * speed * KAIZEN_LUNGE_MULT
++		if _k_victim_ok():
++			retreat_from = victim.global_position
++		mode = 3
++		timer_a = 0.8
++		atk_cd = 1.5
++		return Vector2.ZERO
++	return charge_dir * speed * KAIZEN_LUNGE_MULT
++
++
++func _k_retreat(delta: float) -> Vector2:
++	timer_a -= delta
++	if timer_a <= 0.0:
++		mode = 0
++		victim = null
++		return Vector2.ZERO
++	var away: Vector2 = global_position - retreat_from
++	if away.length() < 1.0:
++		away = Vector2.from_angle(randf() * TAU)
++	return away.normalized() * speed
++
++
++func _bite(t: Node2D, dmg: float, bleed: bool) -> void:
++	var d: float = dmg * (1.08 if empower_time > 0.0 else 1.0)
++	if t is Player:
++		var pl: Player = t as Player
++		pl.take_damage(d, global_position)
++		if bleed:
++			pl.apply_bleed(data.parametro_c, data.parametro_b)
++	elif t is Enemy:
++		var en: Enemy = t as Enemy
++		en.take_raw_damage(d, self)
++		if bleed and en.alive:
++			en.apply_poison(data.parametro_c, data.parametro_b)
++
++
++## Ao matar um inimigo, ganha 8% do atributo em que ele mais supera a Minhoca (vida, dano ou velocidade).
++func absorb(v: Enemy) -> void:
++	if data == null or data.comportamento != "minhoca":
++		return
++	var r_hp: float = v.max_hp / maxf(max_hp, 1.0)
++	var r_dmg: float = v.damage / maxf(damage, 0.1)
++	var r_spd: float = v.speed / maxf(speed, 1.0)
++	if r_hp >= r_dmg and r_hp >= r_spd:
++		var g: float = v.max_hp * KAIZEN_ABSORB
++		max_hp = minf(KAIZEN_MAX_HP, max_hp + g)
++		hp = minf(max_hp, hp + g)
++	elif r_dmg >= r_spd:
++		damage += v.damage * KAIZEN_ABSORB
++	else:
++		speed = minf(KAIZEN_MAX_SPEED, speed + v.speed * KAIZEN_ABSORB)
++	run.fx_burst(global_position, Color(1.0, 0.4, 0.4), 6, 16.0)
++
++
+ # ----------------------------------------------------------- desenho
+ func _tint(c: Color) -> Color:
+ 	return c.lerp(Color(1, 1, 1), clampf(flash * 0.75, 0.0, 0.85))
+@@ -599,6 +998,9 @@
+ func _draw() -> void:
+ 	if _dd() == null:
+ 		return
++	if burrowed:
++		_draw_mound()
++		return
+ 	if draw_placeholder:
+ 		if Quality.shadows:
+ 			draw_circle(Vector2(0, radius * 0.7), radius * 0.9, Color(0, 0, 0, 0.28))
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/scripts/enemies/gardener.gd work/ultima_semente/scripts/enemies/gardener.gd
+--- real/game-jam-ultima-semente/ultima_semente/scripts/enemies/gardener.gd	2026-11-22 01:51:25.000000000 +0000
++++ work/ultima_semente/scripts/enemies/gardener.gd	2026-12-01 21:32:07.090714906 +0000
+@@ -44,7 +44,7 @@
+ 		_pattern_roots()
+ 	summon_timer -= delta
+ 	if summon_timer <= 0.0:
+-		summon_timer = 26.0 if phase == 1 else 18.0
++		summon_timer = 18.0 if phase == 1 else 9.0
+ 		_pattern_summon()
+ 	if dist > 280.0:
+ 		return _steer(dir) * speed
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/scripts/enemies/heart_boss.gd work/ultima_semente/scripts/enemies/heart_boss.gd
+--- real/game-jam-ultima-semente/ultima_semente/scripts/enemies/heart_boss.gd	2026-11-15 03:53:35.000000000 +0000
++++ work/ultima_semente/scripts/enemies/heart_boss.gd	2026-12-01 21:32:07.091227847 +0000
+@@ -44,6 +44,19 @@
+ var echo_n: int = 0
+ var echo_off: float = 0.0
+ var echo_speed: float = 0.0
++var leash_note_cd: float = 0.0
++
++@export_group("Regeneração fora do círculo")
++## Se o jogador se afasta mais que isto (px) do Coração, ele para de atacar e se cura.
++## (As Estruturas ficam a 300 px: o círculo precisa ser maior que o anel delas.) 0 = desligado.
++@export var leash_radius: float = 460.0
++@export var leash_heal: float = 8.0
++@export_group("")
++
++
++func _out_of_circle() -> bool:
++	var pl: Player = run.player
++	return leash_radius > 0.0 and pl != null and not pl.dead and global_position.distance_to(pl.global_position) > leash_radius
+ 
+ 
+ func _behavior(delta: float, _dir: Vector2, _dist: float, _target: Vector2) -> Vector2:
+@@ -56,6 +69,14 @@
+ 		if decision_t <= 0.0 and not decision_opened:
+ 			decision_opened = run.open_decision(self)
+ 		return Vector2.ZERO
++	if _out_of_circle():
++		leash_note_cd = maxf(0.0, leash_note_cd - delta)
++		if leash_note_cd <= 0.0:
++			leash_note_cd = 6.0
++			run.notify("A Rede se regenera enquanto você está longe!", Color(0.6, 1.0, 0.8), "")
++		var cap: float = max_hp if stage <= 1 else max_hp * STAGE2_AT
++		hp = minf(cap, hp + leash_heal * delta)
++		return Vector2.ZERO
+ 	var fast: float = 1.0
+ 	if stage == 2:
+ 		fast = 1.15
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/scripts/player/player.gd work/ultima_semente/scripts/player/player.gd
+--- real/game-jam-ultima-semente/ultima_semente/scripts/player/player.gd	2026-11-22 01:51:25.000000000 +0000
++++ work/ultima_semente/scripts/player/player.gd	2026-12-01 21:32:07.089932958 +0000
+@@ -80,6 +80,12 @@
+ var latch_time: float = 0.0
+ var latch_count: int = 0
+ var latch_immunity: float = 0.0
++## Arremesso (agarrão do Guardião) e sangramento (mordida da Minhoca Kaizen).
++var throw_t: float = 0.0
++var throw_vel: Vector2 = Vector2.ZERO
++var throw_dmg: float = 0.0
++var bleed_t: float = 0.0
++var bleed_dps: float = 0.0
+ 
+ 
+ func setup(r: Run) -> void:
+@@ -150,7 +156,7 @@
+ 
+ 
+ ## Dano contínuo (esporos): sem tempo de invulnerabilidade.
+-func take_dot(amount: float) -> void:
++func take_dot(amount: float, cause: String = "esporos") -> void:
+ 	if dead or run == null or run.ended or dash_t > 0.0:
+ 		return
+ 	var dmg: float = amount * run.state.stat("damage_taken_mult")
+@@ -161,7 +167,7 @@
+ 		dmg -= absorbed
+ 	hp -= dmg
+ 	if hp <= 0.0:
+-		_on_lethal("esporos")
++		_on_lethal(cause)
+ 
+ 
+ ## Perda de vida direta (falta de oxigênio): ignora escudo e invulnerabilidade.
+@@ -180,6 +186,7 @@
+ 		st.revive_used = true
+ 		hp = maxf(1.0, st.max_hp() * 0.1)
+ 		invuln = 2.0
++		bleed_t = 0.0
+ 		run.damage_area(global_position, 220.0, 0.0, 600.0, 0.0)
+ 		run.fx_ring(global_position, 220.0, Color(0.5, 1.0, 0.6), 0.6)
+ 		if cause == "oxigênio":
+@@ -210,6 +217,11 @@
+ 		if latch_time <= 0.0:
+ 			latch_time = 0.0
+ 			latch_immunity = latch_grace
++	if bleed_t > 0.0:
++		bleed_t -= delta
++		take_dot(bleed_dps * delta, "sangramento")
++		if dead:
++			return
+ 	cloud_cd = maxf(0.0, cloud_cd - delta)
+ 	dart_cd = maxf(0.0, dart_cd - delta)
+ 	carapace_cd = maxf(0.0, carapace_cd - delta)
+@@ -241,7 +253,14 @@
+ 			facing = input.normalized()
+ 	elif mouse_dir.length() > 6.0:
+ 		facing = mouse_dir.normalized()
+-	if dash_t > 0.0:
++	var landed: bool = false
++	if throw_t > 0.0:
++		throw_t -= delta
++		invuln = maxf(invuln, 0.1)
++		velocity = throw_vel
++		if throw_t <= 0.0:
++			landed = true
++	elif dash_t > 0.0:
+ 		dash_t -= delta
+ 		velocity = dash_dir * dash_speed
+ 	elif latch_time > 0.0:
+@@ -253,6 +272,10 @@
+ 		clampf(global_position.x, 14.0, WorldLayout.WORLD_RECT.size.x - 14.0),
+ 		clampf(global_position.y, 14.0, WorldLayout.WORLD_RECT.size.y - 14.0))
+ 	global_position = clamped
++	if landed:
++		_land_throw()
++		if dead:
++			return
+ 	# habilidades
+ 	if Input.is_action_just_pressed("skill_1"):
+ 		use_pulse()
+@@ -301,7 +324,7 @@
+ 		if not is_instance_valid(e):
+ 			continue
+ 		var en: Enemy = e
+-		if not en.alive:
++		if not en.alive or en.burrowed:
+ 			continue
+ 		var d: float = global_position.distance_squared_to(en.global_position)
+ 		if d < best_d:
+@@ -435,7 +458,7 @@
+ 
+ 
+ func use_dash() -> void:
+-	if dead or dash_cd > 0.0 or dash_t > 0.0:
++	if dead or dash_cd > 0.0 or dash_t > 0.0 or throw_t > 0.0:
+ 		return
+ 	break_latch()
+ 	var st: RunState = run.state
+@@ -461,7 +484,7 @@
+ 
+ ## Um Broto tenta agarrar. Retorna o tempo de prisão concedido, ou -1 se recusado.
+ func latch_attach(hold: float) -> float:
+-	if dead or run == null or run.ended or dash_t > 0.0:
++	if dead or run == null or run.ended or dash_t > 0.0 or throw_t > 0.0:
+ 		return -1.0
+ 	if latch_time > 0.0:
+ 		latch_count += 1   # já preso: pega carona até o fim da prisão atual
+@@ -484,6 +507,31 @@
+ 		latch_immunity = latch_grace * 0.5
+ 
+ 
++## Sangramento (mordida da Minhoca): dano por segundo por `duration` s. Não acumula, renova.
++func apply_bleed(dps: float, duration: float) -> void:
++	bleed_dps = maxf(bleed_dps if bleed_t > 0.0 else 0.0, dps)
++	bleed_t = maxf(bleed_t, duration)
++
++
++## Agarrão do Guardião: arremessa o jogador `dist` px na direção `dir` em `duration` s;
++## ao cair causa `dmg` de dano. Solta Brotos/Minhocas e cancela a Ruptura.
++func apply_throw(dir: Vector2, dist: float, duration: float, dmg: float) -> void:
++	if dead:
++		return
++	break_latch()
++	throw_t = maxf(0.05, duration)
++	throw_vel = dir.normalized() * (dist / throw_t)
++	throw_dmg = dmg
++	dash_t = 0.0
++	add_shake(5.0)
++
++
++func _land_throw() -> void:
++	invuln = 0.0
++	add_shake(7.0)
++	take_damage(throw_dmg)
++
++
+ ## Ruptura Celular: arranca todos os Brotos e dá um respiro.
+ func break_latch() -> void:
+ 	latch_time = 0.0
+@@ -604,7 +652,7 @@
+ 			if not is_instance_valid(e):
+ 				continue
+ 			var en: Enemy = e
+-			if not en.alive:
++			if not en.alive or en.burrowed:
+ 				continue
+ 			var dd: float = cpos.distance_squared_to(en.global_position)
+ 			if dd < best_d:
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/scripts/ui/game_over_screen.gd work/ultima_semente/scripts/ui/game_over_screen.gd
+--- real/game-jam-ultima-semente/ultima_semente/scripts/ui/game_over_screen.gd	2026-11-15 03:53:34.000000000 +0000
++++ work/ultima_semente/scripts/ui/game_over_screen.gd	2026-12-01 21:32:07.090084502 +0000
+@@ -35,6 +35,8 @@
+ 		var cause: String = str(s.get("cause", ""))
+ 		if cause == "oxigênio":
+ 			sub = "Causa: falta de oxigênio. Use os bolsões de ar e fique de olho na barra azul."
++		elif cause == "sangramento":
++			sub = "Causa: sangramento da Minhoca Kaizen. Solte-se com a Ruptura (Q) e mate-as antes que mordam."
+ 		elif cause == "esporos":
+ 			sub = "Causa: zonas de esporos. Mantenha-se em movimento."
+ 		else:
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/scripts/world/fun_mode.gd work/ultima_semente/scripts/world/fun_mode.gd
+--- real/game-jam-ultima-semente/ultima_semente/scripts/world/fun_mode.gd	2026-11-22 01:51:25.000000000 +0000
++++ work/ultima_semente/scripts/world/fun_mode.gd	2026-12-01 21:32:40.900424628 +0000
+@@ -28,6 +28,13 @@
+ ## Fração da vida máxima recuperada ao derrotar um chefe.
+ @export var boss_heal_fraction: float = 0.5
+ @export var boss_biomass_reward: int = 40
++@export_group("Chefe por nível (Infinito e Horda)")
++## A cada nível do jogador um chefe é invocado perto dele (um por vez; níveis ganhos com um chefe vivo
++## ficam na fila, no máximo 1). Derrotá-lo rende Biomassa, sem cura e sem encerrar o modo.
++@export var level_bosses: bool = true
++@export var level_boss_ids: Array = ["guardiao_raizes", "jardineiro_vazio"]
++@export var level_boss_dist_min: float = 330.0
++@export var level_boss_dist_max: float = 430.0
+ @export_group("")
+ 
+ var run: Run = null
+@@ -36,6 +43,7 @@
+ var end_t: float = -1.0
+ var finished: bool = false
+ var _milestone: int = 0
++var level_boss_pending: int = 0
+ 
+ 
+ func setup(r: Run) -> void:
+@@ -67,6 +75,7 @@
+ 		if end_t <= 0.0:
+ 			run.end_run("fun_clear")
+ 		return
++	_tick_level_bosses()
+ 	match mode:
+ 		"infinite":
+ 			_tick_infinite()
+@@ -114,7 +123,40 @@
+ 
+ 
+ ## Chamado pelo Run quando um chefe cai (no lugar da recompensa da história).
++func _level_boss_mode() -> bool:
++	return level_bosses and (mode == "infinite" or mode == "horde") and not level_boss_ids.is_empty()
++
++
++## Chamado pelo Run a cada nível ganho.
++func on_level_up(gained: int) -> void:
++	if not _level_boss_mode() or finished or gained <= 0:
++		return
++	level_boss_pending = mini(level_boss_pending + gained, 1)
++
++
++func _tick_level_bosses() -> void:
++	if level_boss_pending <= 0 or not _level_boss_mode() or finished:
++		return
++	if _boss_alive() or run.boss_active or run.player == null or run.player.dead:
++		return
++	var id: String = str(level_boss_ids[randi() % level_boss_ids.size()])
++	var data: EnemyData = GameData.enemies.get(id)
++	if data == null:
++		level_boss_pending = 0
++		return
++	for i in 16:
++		var pos: Vector2 = run.player.global_position + Vector2.from_angle(randf() * TAU) * randf_range(level_boss_dist_min, level_boss_dist_max)
++		if run.is_free_spot(pos, data.raio + 10.0):
++			if run.spawn_boss_at(id, pos):
++				level_boss_pending -= 1
++			return
++
++
+ func on_boss_killed(_dead: Enemy) -> void:
++	if _level_boss_mode():
++		run.state.add_biomass(boss_biomass_reward)
++		run.float_text(run.player.global_position + Vector2(0, -34), "+%d Biomassa" % boss_biomass_reward, UIKit.COL_BIO)
++		return
+ 	boss_index += 1
+ 	run.player.heal(run.state.max_hp() * boss_heal_fraction, false)
+ 	run.oxygen.add_percent(1.0)
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/scripts/world/run.gd work/ultima_semente/scripts/world/run.gd
+--- real/game-jam-ultima-semente/ultima_semente/scripts/world/run.gd	2026-11-28 00:51:40.000000000 +0000
++++ work/ultima_semente/scripts/world/run.gd	2026-12-01 21:32:40.898726020 +0000
+@@ -447,6 +447,8 @@
+ 	if gained > 0:
+ 		AudioManager.play_sfx("levelup")
+ 		fx_ring(player.global_position, 60.0, Color(1.0, 0.95, 0.5), 0.5)
++		if fun != null:
++			fun.on_level_up(gained)
+ 
+ 
+ ## `duration` < 0 usa a duração padrão do BuffData (data/buffs).
+@@ -553,7 +555,12 @@
+ func spawn_boss(id: String = "") -> bool:
+ 	if WorldLayout.boss_arena == null:
+ 		return false
+-	boss = spawn_enemy(id if id != "" else boss_id, WorldLayout.boss_arena.global_position, 1.0)
++	return spawn_boss_at(id, WorldLayout.boss_arena.global_position)
++
++
++## Chefe em qualquer posição (os modos Infinito/Horda o invocam perto do jogador).
++func spawn_boss_at(id: String, pos: Vector2) -> bool:
++	boss = spawn_enemy(id if id != "" else boss_id, pos, 1.0)
+ 	if boss == null:
+ 		return false
+ 	boss_active = true
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/scripts/world/spawn_director.gd work/ultima_semente/scripts/world/spawn_director.gd
+--- real/game-jam-ultima-semente/ultima_semente/scripts/world/spawn_director.gd	2026-11-28 00:51:40.000000000 +0000
++++ work/ultima_semente/scripts/world/spawn_director.gd	2026-12-01 21:32:40.897564810 +0000
+@@ -16,6 +16,7 @@
+ var event_boost: int = 0
+ ## Contagem para o próximo bando enviado atrás de quem se esconde no bolsão de ar.
+ var pocket_t: float = 0.0
++var para_t: float = 0.0
+ ## id do WaveProfile usado por esta fase (ex.: "floresta", "jardim").
+ @export var profile_id: String = "floresta"
+ ## Fases dedicadas começam como se já tivessem passado `time_offset` segundos
+@@ -33,6 +34,7 @@
+ 		profile = WaveProfile.new()
+ 	next_elite_time = first_elite_time - run.state.stat("elite_time_shift")
+ 	pocket_t = profile.bolsao_intervalo
++	para_t = profile.parasita_bolsao_intervalo
+ 
+ 
+ func _t() -> float:
+@@ -164,6 +166,31 @@
+ 		run.notify("Brotos Vorazes atravessam a bolha!", UIKit.COL_WARN, "alert")
+ 
+ 
++## Bolha de ar onde o jogador está ou a até `parasita_bolsao_perto` px da borda (senão null).
++func _pocket_near_player() -> Station:
++	var p: Vector2 = run.player.global_position
++	var st: Station = WorldLayout.nearest_station(p)
++	if st != null and p.distance_to(st.global_position) <= st.radius + profile.parasita_bolsao_perto:
++		return st
++	return null
++
++
++## Um bando de Parasitas de Sinal nasce junto à bolha (do lado de fora): eles fortalecem os inimigos
++## próximos, que passam a atravessar a bolha. Invocados: não rendem XP nem Biomassa (sem farm).
++func _spawn_pocket_parasites(st: Station) -> void:
++	var data: EnemyData = GameData.enemies.get("parasita_sinal")
++	if data == null:
++		return
++	var room: int = profile.parasita_bolsao_max - run.count_alive("parasita_sinal")
++	var n: int = mini(profile.parasita_bolsao_bando, room)
++	if n <= 0 or run.regular_enemy_count() >= hard_limit():
++		return
++	var center: Vector2 = st.global_position + Vector2.from_angle(randf() * TAU) * (st.radius + 110.0)
++	var made: Array = run.spawn_pack("parasita_sinal", center, n, 60.0, hp_scale(_t()), true)
++	if not made.is_empty():
++		run.notify("Parasitas de Sinal cercam a bolha de ar!", UIKit.COL_WARN, "alert")
++
++
+ func spawn_elite() -> bool:
+ 	var t: float = _t()
+ 	var data: EnemyData = GameData.enemies["anomalia"]
+@@ -207,6 +234,15 @@
+ 			_spawn_pocket_pack()
+ 	else:
+ 		pocket_t = profile.bolsao_intervalo
++	if profile.parasita_bolsao_intervalo > 0.0 and not run.boss_active:
++		var near: Station = _pocket_near_player()
++		if near != null:
++			para_t -= delta
++			if para_t <= 0.0:
++				para_t = profile.parasita_bolsao_intervalo
++				_spawn_pocket_parasites(near)
++		else:
++			para_t = profile.parasita_bolsao_intervalo
+ 	var rt: float = run.state.run_time
+ 	if rt >= next_elite_time and not run.boss_active:
+ 		if elite_count() < max_elites(t):
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/scripts/world/world_layout.gd work/ultima_semente/scripts/world/world_layout.gd
+--- real/game-jam-ultima-semente/ultima_semente/scripts/world/world_layout.gd	2026-11-22 01:51:25.000000000 +0000
++++ work/ultima_semente/scripts/world/world_layout.gd	2026-12-01 21:33:07.380288338 +0000
+@@ -82,7 +82,7 @@
+ 	return Vector2.ZERO
+ 
+ 
+-## Há criatura viva dentro da bolha que contém `pos`? (só Brotos Vorazes conseguem entrar)
++## Há criatura viva dentro da bolha que contém `pos`? (Brotos, Minhocas e inimigos fortalecidos por Parasitas entram)
+ static func safe_contested(pos: Vector2, enemies: Array) -> bool:
+ 	var st: Station = station_at(pos)
+ 	if st == null:
+@@ -92,7 +92,7 @@
+ 		if not is_instance_valid(e):
+ 			continue
+ 		var en: Enemy = e
+-		if en.alive and en.global_position.distance_squared_to(st.global_position) <= r2:
++		if en.alive and not en.burrowed and en.global_position.distance_squared_to(st.global_position) <= r2:
+ 			return true
+ 	return false
+ 
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/tools/build_fun_modes.py work/ultima_semente/tools/build_fun_modes.py
+--- real/game-jam-ultima-semente/ultima_semente/tools/build_fun_modes.py	2026-11-20 02:57:49.000000000 +0000
++++ work/ultima_semente/tools/build_fun_modes.py	2026-12-01 09:07:15.799278674 +0000
+@@ -63,7 +63,7 @@
+ 
+ make("run.tscn", "fun_infinite_run.tscn", "infinite", "region", "Modo Infinito: sobreviva o máximo que puder. A pressão só cresce. Extração na nave após 10:00.", "infinito", 0.0, 240.0)
+ make("heart_run.tscn", "fun_horde_run.tscn", "horde", "heart", "Modo Horda: resista 10 minutos a hordas enormes. Sem nave de extração.", "horda", 0.0, 120.0)
+-make("garden_run.tscn", "fun_gears_run.tscn", "gears", "garden", "Modo Engrenagens: ative as 12 engrenagens do Jardim resistindo às ondas.", "jardim", 300.0, 200.0, map_file="gears_map.tscn",
++make("garden_run.tscn", "fun_gears_run.tscn", "gears", "garden", "Modo Engrenagens: ative as 12 engrenagens do Jardim resistindo às ondas.", "engrenagens", 300.0, 200.0, map_file="gears_map.tscn",
+      objectives={"required": "12", "activation_time": "12.0", "growth_max": "2.0"})
+ make("garden_run.tscn", "fun_bosses_run.tscn", "bosses", "arena", "Modo Chefes: derrote o Guardião, o Jardineiro e o Coração em sequência. Reponha no posto entre as lutas.", "jardim", 0.0, 9999.0,
+      map_file="arena_map.tscn", player_pos=("1800.0", "2060.0"), drop_objectives=True)
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/tools/gen_minhoca_pixel.py work/ultima_semente/tools/gen_minhoca_pixel.py
+--- real/game-jam-ultima-semente/ultima_semente/tools/gen_minhoca_pixel.py	1970-01-01 00:00:00.000000000 +0000
++++ work/ultima_semente/tools/gen_minhoca_pixel.py	2026-12-01 09:06:35.924582535 +0000
+@@ -0,0 +1,56 @@
++"""Sprite da Minhoca Kaizen (32x32): verme cego e segmentado, cabeça pálida com boca de dentes.
++Rode:  cd tools && python3 gen_minhoca_pixel.py   (depois: python3 build_spriteframes.py)
++Precisa da entrada "enemies/minhoca.png" em assets/art/manifest.json."""
++import math, os
++from gen_enemies_pixel import assemble, counts, S, OUT
++from pix import C
++from ui_pal import L, G, R, W, O
++from creat import ell, tline, finish, squash, hurt_frames, death_frames
++
++
++def minhoca(ph, mode="idle"):
++    c = C(32, 32)
++    walk = mode == "walk"
++    bite = mode == "latch"
++    # corpo segmentado de perfil (cabeça à direita); a onda percorre os segmentos
++    segs = [(5.5, 4.2), (10.0, 4.8), (14.8, 5.2), (19.6, 5.4)]
++    amp = 1.9 if walk else (0.6 if not bite else 1.1)
++    for i, (sx, sr) in enumerate(segs):
++        wave = S(ph - i * 0.16) * amp
++        cy = 21.0 - sr * 0.45 - wave
++        ell(c, sx, cy, sr, sr * 0.92, O[1:6] if i % 2 == 0 else O[0:5])
++        c.line(int(sx - sr * 0.5), int(cy - sr * 0.8), int(sx - sr * 0.5), int(cy + sr * 0.6), O[0])
++        c.px(int(sx + 1), int(cy + sr * 0.4), R[3])
++    hx_ = 25.0
++    hy_ = 21.0 - 5.0 * 0.45 - S(ph - 4 * 0.16) * amp
++    # cabeça pálida e cega: sem olhos, anel de dentes
++    ell(c, hx_, hy_, 5.6, 5.4, W[3:7] if not bite else W[2:6])
++    open_r = 3.4 + (S(ph, 2) * 0.9 if bite else 0.0)
++    c.ellipse(hx_ + 3.0, hy_ + 0.5, 2.6, open_r if bite else 2.0, R[1])
++    for k in range(-2, 3):
++        c.px(int(hx_ + 2.2 + abs(k) * 0.4), int(hy_ + 0.5 + k * (open_r * 0.45 if bite else 0.8)), W[6])
++    # sulcos sensoriais no lugar dos olhos
++    c.line(int(hx_ - 2), int(hy_ - 3), int(hx_ + 1), int(hy_ - 2), O[2])
++    c.line(int(hx_ - 2), int(hy_ - 1), int(hx_ + 1), int(hy_), O[2])
++    return finish(squash(c, 1.0, 1.0))
++
++
++def make_minhoca():
++    n = counts("minhoca")
++    idle = [minhoca(i / n["idle"]) for i in range(n["idle"])]
++    walk = [minhoca(i / n["walk"], "walk") for i in range(n["walk"])]
++    latch = [minhoca(i / n["latch"], "latch") for i in range(n["latch"])]
++    return {"idle": idle, "walk": walk, "latch": latch,
++            "hurt": hurt_frames(idle[0], n["hurt"]),
++            "death": death_frames(idle[0], n["death"], [O[4], O[5], R[4], W[5]], 7)}
++
++
++if __name__ == "__main__":
++    os.makedirs(OUT, exist_ok=True)
++    im = assemble("minhoca", make_minhoca())
++    from PIL import Image
++    src = im.img()
++    big = src.resize((src.width * 4, src.height * 4), Image.NEAREST)
++    bg = Image.new("RGBA", big.size, (30, 40, 42, 255)); bg.alpha_composite(big)
++    bg.save("/tmp/minhoca_preview.png")
++    print("ok", src.size)
+diff -ruN -x '*.png' -x '*.pyc' -x ultima_semente -x .godot real/game-jam-ultima-semente/ultima_semente/tools/smoke_broto.gd work/ultima_semente/tools/smoke_broto.gd
+--- real/game-jam-ultima-semente/ultima_semente/tools/smoke_broto.gd	2026-11-22 01:51:24.000000000 +0000
++++ work/ultima_semente/tools/smoke_broto.gd	2026-12-01 21:33:46.550708857 +0000
+@@ -11,6 +11,11 @@
+ var larva: Enemy = null
+ var broto: Enemy = null
+ var before_n: int = 0
++var worm: Enemy = null
++var hp_mark: float = 0.0
++var pos_mark: Vector2 = Vector2.ZERO
++var para: Enemy = null
++var proj_mark: int = 0
+ 
+ 
+ func _initialize() -> void:
+@@ -44,6 +49,7 @@
+ 	elif f == 10 and st != null:
+ 		larva = run.spawn_enemy("larva_fertil", st.global_position, 1.0)
+ 		broto = run.spawn_enemy("broto_voraz", st.global_position, 1.0)
++		broto.noticed = true
+ 	elif f == 13 and st != null:
+ 		_check(not WorldLayout.in_safe(larva.global_position), "Larva é barrada pela bolha")
+ 		_check(WorldLayout.in_safe(broto.global_position), "Broto atravessa a bolha")
+@@ -53,6 +59,7 @@
+ 		run.player.latch_immunity = 0.0
+ 	elif f == 20:
+ 		broto = run.spawn_enemy("broto_voraz", run.player.global_position, 1.0)
++		broto.noticed = true
+ 	elif f == 24:
+ 		_check(run.player.is_latched() and broto.latched, "Broto agarra o jogador")
+ 		_check(is_equal_approx(run.player.latch_time, 0.8) or run.player.latch_time <= 0.8, "prisão de até 0,8 s")
+@@ -62,6 +69,7 @@
+ 		_check(run.player.latch_immunity > 0.0, "respiro depois de soltar")
+ 		run.player.latch_immunity = 0.0
+ 		broto = run.spawn_enemy("broto_voraz", run.player.global_position, 1.0)
++		broto.noticed = true
+ 	elif f == 31:
+ 		_check(run.player.is_latched(), "agarra de novo")
+ 		run.player.use_dash()
+@@ -94,6 +102,90 @@
+ 	elif f == 64:
+ 		_check(run.count_alive("broto_voraz") > before_n, "quem se esconde no bolsão recebe bando de Brotos")
+ 	elif f == 70:
++		for e in run.enemies.duplicate():
++			if is_instance_valid(e) and (e as Enemy).alive and not (e as Enemy).is_boss:
++				(e as Enemy).despawn()
++		var dk: EnemyData = GameData.enemies.get("minhoca_kaizen")
++		_check(dk != null, "dados da Minhoca Kaizen carregados")
++		if dk != null:
++			_check(dk.entra_em_bolsao and dk.frames != null, "Minhoca: entra em bolsão e tem sprite")
++		run.player.global_position = Vector2(1500, 1300)
++		run.player.latch_immunity = 0.0
++		worm = run.spawn_enemy("minhoca_kaizen", run.player.global_position + Vector2(8, 0), 1.0)
++	elif f == 76:
++		_check(worm != null and worm.victims == 1 and worm.mode == 1, "Minhoca ataca a 1ª vítima com prisão")
++		_check(run.player.is_latched() and worm.latched, "Minhoca prende o jogador")
++		_check(run.player.latch_time > 4.0, "1ª prisão dura mais que a normal (faminta)")
++		worm.die()
++	elif f == 80:
++		_check(not run.player.is_latched(), "matar a Minhoca solta o jogador")
++		run.player.apply_bleed(3.0, 4.0)
++		hp_mark = run.player.hp
++	elif f == 110:
++		_check(run.player.hp < hp_mark, "sangramento tira vida")
++		run.player.bleed_t = 0.0
++		run.player.apply_throw(Vector2.RIGHT, 280.0, 0.4, 20.0)
++		pos_mark = run.player.global_position
++		hp_mark = run.player.hp
++	elif f == 140:
++		_check(run.player.global_position.x > pos_mark.x + 100.0, "arremesso do Guardião move o jogador")
++		_check(run.player.hp < hp_mark, "queda do arremesso causa dano")
++		if st != null:
++			worm = run.spawn_enemy("minhoca_kaizen", st.global_position, 1.0)
++	elif f == 143 and st != null:
++		_check(WorldLayout.in_safe(worm.global_position), "Minhoca atravessa a bolha de ar")
++		worm.despawn()
++		# Broto que nota o jogador pode se enterrar e virar Minhoca
++		var db: EnemyData = GameData.enemies["broto_voraz"]
++		db.parametro_c = 1.0
++		run.player.global_position = Vector2(1500, 1300)
++		broto = run.spawn_enemy("broto_voraz", Vector2(1500, 1300) + Vector2(200, 0), 1.0)
++	elif f == 147:
++		var db2: EnemyData = GameData.enemies["broto_voraz"]
++		db2.parametro_c = 0.33
++		_check(broto.burrowed, "Broto que notou o jogador se enterra")
++		var hpb: float = broto.hp
++		broto.take_damage(50.0)
++		_check(broto.hp == hpb, "Broto enterrado não leva dano")
++		broto.burrow_t = 0.05
++		before_n = run.count_alive("minhoca_kaizen")
++	elif f == 152:
++		_check(not broto.alive, "Broto some ao germinar")
++		_check(run.count_alive("minhoca_kaizen") == before_n + 1, "Broto germinou em Minhoca Kaizen")
++		for e in run.enemies.duplicate():
++			if is_instance_valid(e) and (e as Enemy).alive and not (e as Enemy).is_boss:
++				(e as Enemy).despawn()
++		# Parasita: cura 1/s e fortalece (atravessa bolsão)
++		larva = run.spawn_enemy("larva_fertil", Vector2(1500, 1300) + Vector2(300, 0), 1.0)
++		para = run.spawn_enemy("parasita_sinal", Vector2(1500, 1300) + Vector2(330, 0), 1.0)
++		larva.hp = 10.0
++	elif f == 200:
++		_check(larva.empower_time > 0.0 and larva.can_enter_safe(), "Parasita fortalece e libera a bolha")
++		_check(larva.hp > 10.0, "Parasita cura o aliado")
++		larva.despawn()
++		para.despawn()
++		var s: Enemy = run.spawn_enemy("estrutura_raiz", Vector2(1500, 1300) + Vector2(400, 0), 1.0)
++		proj_mark = run.projectiles_node.get_child_count()
++		s.take_damage(1.0)
++		_check(run.projectiles_node.get_child_count() == proj_mark + 1, "Estrutura de Raiz reage a dano com um projétil")
++		s.take_damage(1.0)
++		_check(run.projectiles_node.get_child_count() == proj_mark + 1, "reação da Estrutura tem espera (8 s)")
++		s.despawn()
++		# Horda: um chefe por nível, perto do jogador
++		if run.boss != null and is_instance_valid(run.boss):
++			run.boss.despawn()
++		run.boss = null
++		run.boss_active = false
++		_check(run.fun != null and run.fun.mode == "horde", "modo Horda ativo")
++		run.fun.on_level_up(1)
++	elif f == 206:
++		_check(run.boss_active and run.boss != null, "subir de nível invoca um chefe (Horda)")
++		if run.boss != null:
++			_check(run.boss.global_position.distance_to(run.player.global_position) < 500.0, "chefe nasce perto do jogador")
++			run.boss.die()
++	elif f == 212:
++		_check(not run.fun.finished, "chefe de nível derrotado não encerra o modo")
++	elif f == 220:
+ 		return true
+ 	return false
+ 

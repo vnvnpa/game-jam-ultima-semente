@@ -1,5 +1,21 @@
 # PROGRESSO — Última Semente
 
+## RODADA GDD 2.0 — Minhoca Kaizen, Parasitas no bolsão, chefe por nível (NOVO — não executado na Godot)
+Base: commit `V:0.4`. Edições **cirúrgicas** (nenhum arquivo foi reescrito); validadores do projeto mantêm só os 2 avisos de sempre.
+- **Minhoca Kaizen** (`data/enemies/14_minhoca_kaizen.tres`, `comportamento = "minhoca"`, sprite `assets/art/enemies/minhoca.png` + `frames/minhoca.tres`, gerador `tools/gen_minhoca_pixel.py`): cega, ataca qualquer coisa (jogador ou criaturas; não ataca Ninho, chefes, Estruturas nem outras Minhocas). 1ª vítima: prisão de 8 s (1 mordida/s, última com sangramento); depois 30% prisão de 4 s / 70% investida de mordida dupla. Sangramento 2/s por 8 s (`Player.apply_bleed`). Ao matar, absorve 8% do melhor atributo da vítima (tetos: 600 de vida, 180 de velocidade). NPCs fogem dela depois da 1ª vítima. **Atravessa os bolsões** (`entra_em_bolsao`). Máx. 4 ao mesmo tempo (`Enemy.KAIZEN_MAX`, suposição minha).
+- **Broto Voraz germina:** ao chegar a 360 px do jogador (`parametro_b`), 33% (`parametro_c`) se enterram por 8 s (intocáveis, montinho no chão) e viram Minhoca. Broto invocado por chefe gera Minhoca sem XP/Biomassa.
+- **Bolsões:** além do Broto e da Minhoca, **inimigos fortalecidos por um Parasita atravessam a bolha**. Bolha "comprometida" ignora enterrados.
+- **Parasita de Sinal:** agora cura 1 vida/s e dá +8% de dano (antes +30% de velocidade e +25% de dano). Não cura chefes.
+- **Parasitas no bolsão** (`WaveProfile.parasita_bolsao_*`): com o jogador dentro ou a ≤150 px da bolha, a cada 10 s nasce um bando de 5 (máx. 10 vivos, sem XP/Biomassa) fora da bolha. Ligado em Coração, Infinito, Horda e **Engrenagens (novo perfil `06_engrenagens.tres`, antes dividia o do Jardim)**. Modo Chefes não tem ondas, então não tem Parasitas.
+- **Esporídeo** (vida 35, dano 18): rodeia o jogador a 140 px deixando poças. **Casca-Túmulo** dano 25. **Anomalia** dano 15. **Ninho**: após 5 s sem dano cura 1/s.
+- **Guardião de Raízes:** invoca Brotos a cada 7 s (fase 2: ×0,7) e agarra/arremessa (280 px, 20 de dano; `Boss.grab_*`; `Player.apply_throw`). **Jardineiro**: invocação a cada 18 s / 9 s (fase 2).
+- **Estrutura de Raiz:** dano 5; quando atacada dispara um projétil no jogador (espera 8 s, `Enemy.STRUCT_REACT_CD`).
+- **Coração:** se o jogador passa de 460 px (`HeartBoss.leash_radius`) ele para de atacar e cura 8/s (limitado ao teto da etapa).
+- **Infinito e Horda:** a cada nível o jogador invoca um chefe (Guardião ou Jardineiro, sorteado) a 330–430 px, um por vez, fila máx. 1; derrotar dá +40 Biomassa e **não** encerra o modo (`FunMode.level_bosses`).
+- Tela de derrota ganhou a causa "sangramento".
+- `tools/smoke_broto.gd` ampliado (Minhoca, sangramento, arremesso, germinação, Parasita, Estrutura, chefe por nível). **Rodar na Godot:** `smoke_broto.gd` e `smoke_test.gd`.
+- Contradições do GDD 2.0 e suposições: ver `LEIA-ME_ATUALIZACAO_GDD2.md`.
+
 ## MEDIÇÃO REAL (foto do usuário, Batata, menu de nível aberto, início da expedição)
 FPS 30 (35,5 ms) • lógica 30 Hz • **RAM 55 MB (pico 55)** • Texturas 31 MB • Vídeo 45 MB • 808 nós • 150 draw calls. Memória OK para a meta. Falta medir EM COMBATE, com limite de FPS "Sem limite" e VSync desligado, para ver a capacidade real (F3 agora fica no canto inferior direito e mostra física, inimigos, projéteis).
 

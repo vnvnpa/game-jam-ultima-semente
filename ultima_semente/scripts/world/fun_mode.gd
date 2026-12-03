@@ -28,6 +28,13 @@ const MODE_NAMES: Dictionary = {
 ## Fração da vida máxima recuperada ao derrotar um chefe.
 @export var boss_heal_fraction: float = 0.5
 @export var boss_biomass_reward: int = 40
+@export_group("Chefe por nível (Infinito e Horda)")
+## A cada nível do jogador um chefe é invocado perto dele (um por vez; níveis ganhos com um chefe vivo
+## ficam na fila, no máximo 1). Derrotá-lo rende Biomassa, sem cura e sem encerrar o modo.
+@export var level_bosses: bool = true
+@export var level_boss_ids: Array = ["guardiao_raizes", "jardineiro_vazio"]
+@export var level_boss_dist_min: float = 330.0
+@export var level_boss_dist_max: float = 430.0
 @export_group("")
 
 var run: Run = null
@@ -36,6 +43,7 @@ var wait_t: float = 0.0
 var end_t: float = -1.0
 var finished: bool = false
 var _milestone: int = 0
+var level_boss_pending: int = 0
 
 
 func setup(r: Run) -> void:
@@ -67,6 +75,7 @@ func tick(delta: float) -> void:
 		if end_t <= 0.0:
 			run.end_run("fun_clear")
 		return
+	_tick_level_bosses()
 	match mode:
 		"infinite":
 			_tick_infinite()
@@ -114,7 +123,40 @@ func _tick_bosses(delta: float) -> void:
 
 
 ## Chamado pelo Run quando um chefe cai (no lugar da recompensa da história).
+func _level_boss_mode() -> bool:
+	return level_bosses and (mode == "infinite" or mode == "horde") and not level_boss_ids.is_empty()
+
+
+## Chamado pelo Run a cada nível ganho.
+func on_level_up(gained: int) -> void:
+	if not _level_boss_mode() or finished or gained <= 0:
+		return
+	level_boss_pending = mini(level_boss_pending + gained, 1)
+
+
+func _tick_level_bosses() -> void:
+	if level_boss_pending <= 0 or not _level_boss_mode() or finished:
+		return
+	if _boss_alive() or run.boss_active or run.player == null or run.player.dead:
+		return
+	var id: String = str(level_boss_ids[randi() % level_boss_ids.size()])
+	var data: EnemyData = GameData.enemies.get(id)
+	if data == null:
+		level_boss_pending = 0
+		return
+	for i in 16:
+		var pos: Vector2 = run.player.global_position + Vector2.from_angle(randf() * TAU) * randf_range(level_boss_dist_min, level_boss_dist_max)
+		if run.is_free_spot(pos, data.raio + 10.0):
+			if run.spawn_boss_at(id, pos):
+				level_boss_pending -= 1
+			return
+
+
 func on_boss_killed(_dead: Enemy) -> void:
+	if _level_boss_mode():
+		run.state.add_biomass(boss_biomass_reward)
+		run.float_text(run.player.global_position + Vector2(0, -34), "+%d Biomassa" % boss_biomass_reward, UIKit.COL_BIO)
+		return
 	boss_index += 1
 	run.player.heal(run.state.max_hp() * boss_heal_fraction, false)
 	run.oxygen.add_percent(1.0)

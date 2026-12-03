@@ -1224,5 +1224,48 @@
     "loop": false
    }
   ]
+ },
+ "enemies/minhoca.png": {
+  "frame": [
+   32,
+   32
+  ],
+  "anims": [
+   {
+    "name": "idle",
+    "row": 0,
+    "frames": 4,
+    "fps": 6,
+    "loop": true
+   },
+   {
+    "name": "walk",
+    "row": 1,
+    "frames": 6,
+    "fps": 12,
+    "loop": true
+   },
+   {
+    "name": "latch",
+    "row": 2,
+    "frames": 4,
+    "fps": 12,
+    "loop": true
+   },
+   {
+    "name": "hurt",
+    "row": 3,
+    "frames": 2,
+    "fps": 10,
+    "loop": false
+   },
+   {
+    "name": "death",
+    "row": 4,
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   }
+  ]
  }
 }

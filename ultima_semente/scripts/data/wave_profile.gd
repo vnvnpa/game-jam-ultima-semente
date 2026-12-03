@@ -30,3 +30,13 @@ extends Resource
 ## bolha, a cada tantos segundos um bando de Brotos é enviado atrás dele (0 = desligado, como na Floresta).
 @export var bolsao_intervalo: float = 0.0
 @export var bolsao_bando: int = 6
+@export_group("Parasitas no bolsão")
+## Com o jogador dentro ou perto de uma bolha de ar: a cada tantos segundos surge um bando de Parasitas de Sinal
+## junto à bolha (eles fortalecem os inimigos, que passam a atravessar a bolha). 0 = desligado.
+@export var parasita_bolsao_intervalo: float = 0.0
+@export var parasita_bolsao_bando: int = 5
+## Máximo de Parasitas de Sinal vivos ao mesmo tempo por causa deste efeito.
+@export var parasita_bolsao_max: int = 10
+## Distância (px) além da borda da bolha que ainda conta como "perto".
+@export var parasita_bolsao_perto: float = 150.0
+@export_group("")

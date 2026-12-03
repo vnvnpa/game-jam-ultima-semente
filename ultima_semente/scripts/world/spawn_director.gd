@@ -16,6 +16,7 @@ var next_elite_time: float = 390.0
 var event_boost: int = 0
 ## Contagem para o próximo bando enviado atrás de quem se esconde no bolsão de ar.
 var pocket_t: float = 0.0
+var para_t: float = 0.0
 ## id do WaveProfile usado por esta fase (ex.: "floresta", "jardim").
 @export var profile_id: String = "floresta"
 ## Fases dedicadas começam como se já tivessem passado `time_offset` segundos
@@ -33,6 +34,7 @@ func setup(r: Run) -> void:
 		profile = WaveProfile.new()
 	next_elite_time = first_elite_time - run.state.stat("elite_time_shift")
 	pocket_t = profile.bolsao_intervalo
+	para_t = profile.parasita_bolsao_intervalo
 
 
 func _t() -> float:
@@ -164,6 +166,31 @@ func _spawn_pocket_pack() -> void:
 		run.notify("Brotos Vorazes atravessam a bolha!", UIKit.COL_WARN, "alert")
 
 
+## Bolha de ar onde o jogador está ou a até `parasita_bolsao_perto` px da borda (senão null).
+func _pocket_near_player() -> Station:
+	var p: Vector2 = run.player.global_position
+	var st: Station = WorldLayout.nearest_station(p)
+	if st != null and p.distance_to(st.global_position) <= st.radius + profile.parasita_bolsao_perto:
+		return st
+	return null
+
+
+## Um bando de Parasitas de Sinal nasce junto à bolha (do lado de fora): eles fortalecem os inimigos
+## próximos, que passam a atravessar a bolha. Invocados: não rendem XP nem Biomassa (sem farm).
+func _spawn_pocket_parasites(st: Station) -> void:
+	var data: EnemyData = GameData.enemies.get("parasita_sinal")
+	if data == null:
+		return
+	var room: int = profile.parasita_bolsao_max - run.count_alive("parasita_sinal")
+	var n: int = mini(profile.parasita_bolsao_bando, room)
+	if n <= 0 or run.regular_enemy_count() >= hard_limit():
+		return
+	var center: Vector2 = st.global_position + Vector2.from_angle(randf() * TAU) * (st.radius + 110.0)
+	var made: Array = run.spawn_pack("parasita_sinal", center, n, 60.0, hp_scale(_t()), true)
+	if not made.is_empty():
+		run.notify("Parasitas de Sinal cercam a bolha de ar!", UIKit.COL_WARN, "alert")
+
+
 func spawn_elite() -> bool:
 	var t: float = _t()
 	var data: EnemyData = GameData.enemies["anomalia"]
@@ -207,6 +234,15 @@ func _physics_process(delta: float) -> void:
 			_spawn_pocket_pack()
 	else:
 		pocket_t = profile.bolsao_intervalo
+	if profile.parasita_bolsao_intervalo > 0.0 and not run.boss_active:
+		var near: Station = _pocket_near_player()
+		if near != null:
+			para_t -= delta
+			if para_t <= 0.0:
+				para_t = profile.parasita_bolsao_intervalo
+				_spawn_pocket_parasites(near)
+		else:
+			para_t = profile.parasita_bolsao_intervalo
 	var rt: float = run.state.run_time
 	if rt >= next_elite_time and not run.boss_active:
 		if elite_count() < max_elites(t):

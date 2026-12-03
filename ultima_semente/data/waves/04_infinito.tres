@@ -125,3 +125,7 @@ elite_dist_max = 650.0
 elite_ids = ["blindada", "veloz", "explosiva", "regenerante"]
 bolsao_intervalo = 8.0
 bolsao_bando = 6
+parasita_bolsao_intervalo = 10.0
+parasita_bolsao_bando = 5
+parasita_bolsao_max = 10
+parasita_bolsao_perto = 150.0

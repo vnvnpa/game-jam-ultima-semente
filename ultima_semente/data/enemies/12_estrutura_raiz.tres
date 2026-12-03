@@ -8,10 +8,10 @@
 script = ExtResource("1_script")
 id = "estrutura_raiz"
 nome = "Estrutura de Raiz"
-descricao = "Pilar vivo que protege o núcleo da Rede Raiz. Lança raízes telegrafadas contra o intruso."
+descricao = "Pilar vivo que protege o núcleo da Rede Raiz. Lança raízes telegrafadas contra o intruso e, quando atacado, dispara um projétil nele (espera de 8 s)."
 comportamento = "estrutura"
 vida_maxima = 320.0
-dano = 0.0
+dano = 5.0
 velocidade = 0.0
 experiencia = 25
 biomassa_minima = 5

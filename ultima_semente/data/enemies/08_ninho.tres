@@ -8,7 +8,7 @@
 script = ExtResource("1_script")
 id = "ninho"
 nome = "Ninho"
-descricao = "Casulo que gera larvas. Destruí-lo rende muita Biomassa."
+descricao = "Casulo que gera larvas. Destruí-lo rende muita Biomassa. Após 5 s sem levar dano, cura 1 de vida por segundo."
 comportamento = "ninho"
 vida_maxima = 240.0
 dano = 0.0

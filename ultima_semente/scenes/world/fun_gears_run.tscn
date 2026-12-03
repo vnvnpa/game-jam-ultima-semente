@@ -90,7 +90,7 @@ unique_name_in_owner = true
 
 [node name="SpawnDirector" type="Node" parent="World"]
 script = ExtResource("19_spawn_dire")
-profile_id = "jardim"
+profile_id = "engrenagens"
 time_offset = 300.0
 first_elite_time = 200.0
 unique_name_in_owner = true

@@ -63,7 +63,7 @@ def make(base, out, mode, level_id, intro, profile, offset, first_elite, map_fil
 
 make("run.tscn", "fun_infinite_run.tscn", "infinite", "region", "Modo Infinito: sobreviva o máximo que puder. A pressão só cresce. Extração na nave após 10:00.", "infinito", 0.0, 240.0)
 make("heart_run.tscn", "fun_horde_run.tscn", "horde", "heart", "Modo Horda: resista 10 minutos a hordas enormes. Sem nave de extração.", "horda", 0.0, 120.0)
-make("garden_run.tscn", "fun_gears_run.tscn", "gears", "garden", "Modo Engrenagens: ative as 12 engrenagens do Jardim resistindo às ondas.", "jardim", 300.0, 200.0, map_file="gears_map.tscn",
+make("garden_run.tscn", "fun_gears_run.tscn", "gears", "garden", "Modo Engrenagens: ative as 12 engrenagens do Jardim resistindo às ondas.", "engrenagens", 300.0, 200.0, map_file="gears_map.tscn",
      objectives={"required": "12", "activation_time": "12.0", "growth_max": "2.0"})
 make("garden_run.tscn", "fun_bosses_run.tscn", "bosses", "arena", "Modo Chefes: derrote o Guardião, o Jardineiro e o Coração em sequência. Reponha no posto entre as lutas.", "jardim", 0.0, 9999.0,
      map_file="arena_map.tscn", player_pos=("1800.0", "2060.0"), drop_objectives=True)
