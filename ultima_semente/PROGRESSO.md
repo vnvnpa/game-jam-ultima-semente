@@ -1,8 +1,19 @@
 # PROGRESSO — Última Semente
 
+## RODADA IA DOS INIMIGOS — raízes preditivas, vinhas, Jardineiro (NOVO — não executado na Godot)
+- **Raízes no chão** (`Run.spawn_smart_slams`): a 1ª cai onde o Kael VAI estar (`Run.predict_player_pos`, usa `Player.smooth_vel`); as outras cercam esse ponto em volta (uma à frente, cortando a fuga). Usado por Guardião, Jardineiro e Estrutura de Raiz (esta só prevê).
+- **Vinhas** (`Player.apply_vines/break_vines`, `scripts/combat/vine_fx.gd`): preso 8 s, 3 de dano/s. Solta com Ruptura (Q) ou Pulso (Espaço). 2+ Brotos agarrados ao mesmo tempo ativam as vinhas; o tapa do Jardineiro também.
+- **Jardineiro**: blindado persegue e dá tapa (5 de dano + vinhas); exposto foge, mantém distância e atira com mira preditiva (`Run.lead_point`). Sem dano de contato. Números ajustáveis no Inspector.
+- **Minhoca Kaizen**: global continua 4 / 1/3. Na luta do Jardineiro: até 8 e 2/3 de chance (`Enemy.KAIZEN_MAX_GARDENER`, `KAIZEN_CHANCE_GARDENER`).
+- **IA geral (rodada 2):** atiradores, Estrutura, Carregador (investida), Minhoca e perseguidores usam mira/interceptação (`Enemy._aim_point`, `Run.lead_point`); atiradores trocam o lado do giro; Esporídeo joga a poça na rota prevista do Kael.
+- **Jardineiro blindado:** persegue; a `vine_cast_dist` (400 px) invoca vinhas do chão no Kael (`Run.spawn_vine_trap`, aviso 0,8 s); se prender, dá dash (620 px/s) e bate. Se o Kael escapar das vinhas, volta a perseguir.
+- **Arte das vinhas e do buraco (rodada 3):** `tools/gen_vines_pixel.py` gera `assets/art/fx/{vine_trap,vine_burst,vine_bind,mound}.png`. Usados por `VineTrap` (aviso + brotar), `VineFx` (vinhas no Kael) e `Enemy._draw_mound` (5 estágios do buraco, último com brilho e tremor) via `VineArt.tex()`; sem o PNG importado, cai no desenho simples. **Abrir o projeto na Godot uma vez para importar os PNGs.**
+- **Validar na Godot:** vinhas soltando com Q e Espaço, tapa, perseguição (165/200 vs 190 do Kael), raízes em volta.
+
+
 ## RODADA GDD 2.0 — Minhoca Kaizen, Parasitas no bolsão, chefe por nível (NOVO — não executado na Godot)
 Base: commit `V:0.4`. Edições **cirúrgicas** (nenhum arquivo foi reescrito); validadores do projeto mantêm só os 2 avisos de sempre.
-- **Minhoca Kaizen** (`data/enemies/14_minhoca_kaizen.tres`, `comportamento = "minhoca"`, sprite `assets/art/enemies/minhoca.png` + `frames/minhoca.tres`, gerador `tools/gen_minhoca_pixel.py`): cega, ataca qualquer coisa (jogador ou criaturas; não ataca Ninho, chefes, Estruturas nem outras Minhocas). 1ª vítima: prisão de 8 s (1 mordida/s, última com sangramento); depois 30% prisão de 4 s / 70% investida de mordida dupla. Sangramento 2/s por 8 s (`Player.apply_bleed`). Ao matar, absorve 8% do melhor atributo da vítima (tetos: 600 de vida, 180 de velocidade). NPCs fogem dela depois da 1ª vítima. **Atravessa os bolsões** (`entra_em_bolsao`). Máx. 4 ao mesmo tempo (`Enemy.KAIZEN_MAX`, suposição minha).
+- **Minhoca Kaizen** (`data/enemies/14_minhoca_kaizen.tres`, `comportamento = "minhoca"`, sprite `assets/art/enemies/minhoca.png` + `frames/minhoca.tres`, gerador `tools/gen_minhoca_pixel.py`): cega, ataca qualquer coisa (jogador ou criaturas; não ataca Ninho, chefes, Estruturas nem outras Minhocas). 1ª vítima: prisão de 8 s (1 mordida/s, última com sangramento); depois 30% prisão de 4 s / 70% investida de mordida dupla. Sangramento 2/s por 8 s (`Player.apply_bleed`). Ao matar, absorve 25% do melhor atributo da vítima (era 8%; `Enemy.KAIZEN_ABSORB`) (tetos: 600 de vida, 180 de velocidade). NPCs fogem dela depois da 1ª vítima. **Atravessa os bolsões** (`entra_em_bolsao`). Máx. 4 ao mesmo tempo (`Enemy.KAIZEN_MAX`, suposição minha).
 - **Broto Voraz germina:** ao chegar a 360 px do jogador (`parametro_b`), 33% (`parametro_c`) se enterram por 8 s (intocáveis, montinho no chão) e viram Minhoca. Broto invocado por chefe gera Minhoca sem XP/Biomassa.
 - **Bolsões:** além do Broto e da Minhoca, **inimigos fortalecidos por um Parasita atravessam a bolha**. Bolha "comprometida" ignora enterrados.
 - **Parasita de Sinal:** agora cura 1 vida/s e dá +8% de dano (antes +30% de velocidade e +25% de dano). Não cura chefes.

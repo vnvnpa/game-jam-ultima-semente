@@ -86,6 +86,17 @@ var throw_vel: Vector2 = Vector2.ZERO
 var throw_dmg: float = 0.0
 var bleed_t: float = 0.0
 var bleed_dps: float = 0.0
+## Vinhas no chão (2+ Brotos agarrados ou tapa do Jardineiro): preso, 3 de dano/s. Q (Ruptura) ou Espaço soltam.
+@export_group("Vinhas")
+@export var vine_duration: float = 8.0
+@export var vine_dps_default: float = 3.0
+@export_group("")
+var vine_time: float = 0.0
+var vine_dps: float = 0.0
+var vine_immunity: float = 0.0
+var vine_fx: Node2D = null
+## Velocidade suavizada: os inimigos usam para prever onde o Kael vai estar.
+var smooth_vel: Vector2 = Vector2.ZERO
 
 
 func setup(r: Run) -> void:
@@ -217,6 +228,14 @@ func _physics_process(delta: float) -> void:
 		if latch_time <= 0.0:
 			latch_time = 0.0
 			latch_immunity = latch_grace
+	vine_immunity = maxf(0.0, vine_immunity - delta)
+	if vine_time > 0.0:
+		vine_time -= delta
+		take_dot(vine_dps * delta, "vinhas")
+		if dead:
+			return
+		if vine_time <= 0.0:
+			_end_vines(true)
 	if bleed_t > 0.0:
 		bleed_t -= delta
 		take_dot(bleed_dps * delta, "sangramento")
@@ -263,11 +282,15 @@ func _physics_process(delta: float) -> void:
 	elif dash_t > 0.0:
 		dash_t -= delta
 		velocity = dash_dir * dash_speed
-	elif latch_time > 0.0:
+	elif latch_time > 0.0 or vine_time > 0.0:
 		velocity = Vector2.ZERO
 	else:
 		velocity = input * st.move_speed()
 	move_and_slide()
+	if dash_t <= 0.0 and throw_t <= 0.0:
+		smooth_vel = smooth_vel.lerp(velocity, minf(1.0, delta * 8.0))
+	else:
+		smooth_vel = smooth_vel.lerp(Vector2.ZERO, minf(1.0, delta * 8.0))
 	var clamped: Vector2 = Vector2(
 		clampf(global_position.x, 14.0, WorldLayout.WORLD_RECT.size.x - 14.0),
 		clampf(global_position.y, 14.0, WorldLayout.WORLD_RECT.size.y - 14.0))
@@ -369,6 +392,7 @@ func _trigger_overload() -> void:
 func use_pulse() -> void:
 	if dead or pulse_cd > 0.0:
 		return
+	break_vines()   # o Pulso de Raízes (Espaço) arranca as vinhas
 	var st: RunState = run.state
 	_trigger_overload()
 	var power: float = st.stat("skill_power_mult")
@@ -483,11 +507,13 @@ func is_latched() -> bool:
 
 
 ## Um Broto tenta agarrar. Retorna o tempo de prisão concedido, ou -1 se recusado.
-func latch_attach(hold: float) -> float:
+func latch_attach(hold: float, by_broto: bool = false) -> float:
 	if dead or run == null or run.ended or dash_t > 0.0 or throw_t > 0.0:
 		return -1.0
 	if latch_time > 0.0:
 		latch_count += 1   # já preso: pega carona até o fim da prisão atual
+		if by_broto and latch_count >= 2:
+			apply_vines(vine_duration, vine_dps_default)   # 2+ Brotos: vinhas no chão
 		return latch_time
 	if latch_immunity > 0.0:
 		return -1.0
@@ -536,6 +562,42 @@ func _land_throw() -> void:
 func break_latch() -> void:
 	latch_time = 0.0
 	latch_immunity = maxf(latch_immunity, latch_grace)
+	break_vines()
+
+
+## Prende o Kael em vinhas por `sec` s, com `dps` de dano por segundo. Falso se não pôde prender.
+func apply_vines(sec: float, dps: float) -> bool:
+	if dead or run == null or run.ended or dash_t > 0.0 or throw_t > 0.0:
+		return false
+	if vine_time > 0.0 or vine_immunity > 0.0:
+		return false
+	vine_time = sec
+	vine_dps = dps
+	hurt_flash = maxf(hurt_flash, 0.5)
+	run.float_text(global_position + Vector2(0, -34), "Preso nas vinhas! (Q ou Espaço)", Color(0.5, 0.95, 0.4))
+	AudioManager.play_sfx("hit", 0.55, -2.0)
+	if vine_fx == null:
+		var fx: VineFx = VineFx.new()
+		fx.player = self
+		add_child(fx)
+		vine_fx = fx
+	return true
+
+
+## Ruptura (Q), Espaço ou arremesso: arrebenta as vinhas e dá um respiro.
+func break_vines() -> void:
+	if vine_time > 0.0:
+		_end_vines(false)
+
+
+func _end_vines(natural: bool) -> void:
+	vine_time = 0.0
+	vine_immunity = latch_grace
+	if vine_fx != null and is_instance_valid(vine_fx):
+		vine_fx.queue_free()
+	vine_fx = null
+	if not natural and run != null:
+		run.fx_burst(global_position, Color(0.4, 0.85, 0.3), 10, 24.0)
 
 
 func _show_death() -> void:

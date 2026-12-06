@@ -353,6 +353,81 @@ func spawn_root_slam(pos: Vector2, radius: float, damage: float, delay: float) -
 	zones_node.add_child(s)
 
 
+## Onde o Kael estará daqui a `lead` s, pela velocidade suavizada (limitada a 300 px e ao mapa).
+func predict_player_pos(lead: float) -> Vector2:
+	if player == null:
+		return Vector2.ZERO
+	var off: Vector2 = player.smooth_vel * lead
+	if off.length() > 300.0:
+		off = off.normalized() * 300.0
+	var p: Vector2 = player.global_position + off
+	return Vector2(
+		clampf(p.x, 14.0, WorldLayout.WORLD_RECT.size.x - 14.0),
+		clampf(p.y, 14.0, WorldLayout.WORLD_RECT.size.y - 14.0))
+
+
+## Ponto de interceptação de um projétil de velocidade `proj_speed` disparado de `from` contra o Kael em movimento.
+func lead_point(from: Vector2, proj_speed: float, lead_scale: float = 1.0) -> Vector2:
+	if player == null:
+		return from
+	var rel: Vector2 = player.global_position - from
+	var v: Vector2 = player.smooth_vel
+	var a: float = v.dot(v) - proj_speed * proj_speed
+	var b: float = 2.0 * rel.dot(v)
+	var c: float = rel.dot(rel)
+	var t: float = -1.0
+	if absf(a) < 0.001:
+		if absf(b) > 0.001:
+			t = -c / b
+	else:
+		var disc: float = b * b - 4.0 * a * c
+		if disc >= 0.0:
+			var sq: float = sqrt(disc)
+			var t1: float = (-b - sq) / (2.0 * a)
+			var t2: float = (-b + sq) / (2.0 * a)
+			if t1 > 0.0 and t2 > 0.0:
+				t = minf(t1, t2)
+			else:
+				t = maxf(t1, t2)
+	if t <= 0.0:
+		t = rel.length() / maxf(proj_speed, 1.0)   # sem solução: avanço de 1ª ordem
+	t = minf(t, 2.0)
+	var p: Vector2 = player.global_position + v * t * lead_scale
+	return Vector2(
+		clampf(p.x, 14.0, WorldLayout.WORLD_RECT.size.x - 14.0),
+		clampf(p.y, 14.0, WorldLayout.WORLD_RECT.size.y - 14.0))
+
+
+## Armadilha de vinhas do Jardineiro: aviso no chão; quem decide o efeito é o próprio Jardineiro.
+func spawn_vine_trap(pos: Vector2, radius: float, delay: float) -> void:
+	var v: VineTrap = VineTrap.new()
+	v.radius = radius
+	v.delay = delay
+	v.position = pos
+	zones_node.add_child(v)
+
+
+## Raízes no chão inteligentes: a 1ª cai onde o Kael VAI estar quando ela bater; as outras
+## fecham o cerco EM VOLTA desse ponto (uma na frente, cortando a fuga), com lacunas para escapar.
+func spawn_smart_slams(count: int, radius: float, damage: float, base_delay: float, step: float = 0.25, ring_r: float = 0.0) -> void:
+	if player == null or player.dead or count <= 0:
+		return
+	if ring_r <= 0.0:
+		ring_r = radius * 2.1
+	var center: Vector2 = predict_player_pos(base_delay)
+	spawn_root_slam(center, radius, damage, base_delay)
+	var n: int = count - 1
+	if n <= 0:
+		return
+	var moving: bool = player.smooth_vel.length() > 25.0
+	var base_ang: float = player.smooth_vel.angle() if moving else randf() * TAU
+	base_ang += randf_range(-0.2, 0.2)
+	for i in n:
+		var ang: float = base_ang + TAU * float(i) / float(n)
+		var r: float = ring_r * (1.2 if (i == 0 and moving) else 1.0)
+		spawn_root_slam(center + Vector2.from_angle(ang) * r, radius, damage, base_delay + step * float(i + 1))
+
+
 ## Nuvem de Esporos do jogador (substitui a mais antiga se passar do limite).
 func spawn_cloud(pos: Vector2, radius: float, life: float, ab: AbilityData) -> void:
 	if cloud_scene == null:

@@ -6,8 +6,10 @@ extends CharacterBody2D
 ## Inclui o Broto Voraz (que pode se enterrar e virar Minhoca Kaizen) e a própria Minhoca.
 
 const KAIZEN_MAX: int = 4               # Minhocas (vivas + em germinação) ao mesmo tempo
+const KAIZEN_MAX_GARDENER: int = 8      # ... na luta contra o Jardineiro Vazio
+const KAIZEN_CHANCE_GARDENER: float = 2.0 / 3.0   # ... e a chance do Broto germinar lá (fora dela vale parametro_c, 1/3)
 const GERMINATE_TIME: float = 8.0       # segundos do Broto enterrado até virar Minhoca
-const KAIZEN_ABSORB: float = 0.08       # fração do melhor atributo da vítima que a Minhoca absorve
+const KAIZEN_ABSORB: float = 0.25       # fração do melhor atributo da vítima que a Minhoca absorve
 const KAIZEN_MAX_HP: float = 600.0
 const KAIZEN_MAX_SPEED: float = 180.0
 const KAIZEN_LUNGE_MULT: float = 2.6    # velocidade da investida de mordida
@@ -513,14 +515,14 @@ func _b_broto(delta: float, dir: Vector2, dist: float, target: Vector2) -> Vecto
 		return Vector2.ZERO
 	if not noticed and data.parametro_b > 0.0 and dist <= data.parametro_b:
 		noticed = true
-		if randf() < data.parametro_c and _kaizen_slot_free():
+		if randf() < _burrow_chance() and _kaizen_slot_free():
 			_start_burrow()
 			return Vector2.ZERO
 	latch_cd = maxf(0.0, latch_cd - delta)
 	if pl != null and not pl.dead and latch_cd <= 0.0:
 		var reach: float = radius + Player.RADIUS + 2.0
 		if global_position.distance_squared_to(pl.global_position) <= reach * reach:
-			var hold: float = pl.latch_attach(data.parametro_a)
+			var hold: float = pl.latch_attach(data.parametro_a, true)
 			if hold > 0.0:
 				latched = true
 				latch_t = hold
@@ -544,7 +546,10 @@ func _release_latch(pl: Player) -> void:
 
 
 func _b_chase(dir: Vector2, dist: float, target: Vector2) -> Vector2:
-	var goal: Vector2 = target + Vector2.from_angle(flank_angle) * clampf(dist * 0.35, 0.0, 80.0)
+	var tp: Vector2 = target
+	if dist > 110.0 and run.player != null and target.is_equal_approx(run.player.global_position):
+		tp = run.lead_point(global_position, speed, 0.7)   # intercepta em vez de seguir o rastro
+	var goal: Vector2 = tp + Vector2.from_angle(flank_angle) * clampf(dist * 0.35, 0.0, 80.0)
 	var d: Vector2 = goal - global_position
 	if dist < 60.0 or d.length() < 1.0:
 		d = dir
@@ -566,7 +571,7 @@ func _b_charger(delta: float, dir: Vector2, dist: float, target: Vector2) -> Vec
 		if timer_b <= 0.0:
 			mode = 2
 			timer_b = 0.45
-			charge_dir = (target - global_position).normalized()
+			charge_dir = (_aim_point(data.parametro_a) - global_position).normalized()   # investe onde o Kael vai estar
 		return Vector2.ZERO
 	if mode == 2:
 		timer_b -= delta
@@ -590,11 +595,23 @@ func _b_ranged(delta: float, dir: Vector2, dist: float) -> Vector2:
 		m = -dir
 	else:
 		m = dir.orthogonal() * strafe_side * 0.5
+	timer_b -= delta
+	if timer_b <= 0.0:
+		timer_b = randf_range(1.4, 3.0)
+		strafe_side = -strafe_side   # troca o lado do giro: fica imprevisível
 	timer_a -= delta
 	if timer_a <= 0.0 and dist < pref + 140.0:
 		timer_a = data.intervalo_ataque + randf() * 0.5
-		_shoot(run.player.global_position)
+		_shoot(_aim_point(230.0))   # mira prevendo o movimento do Kael
 	return _steer(m) * speed
+
+
+## Ponto de mira com antecipação: onde o Kael estará quando um projétil de `proj_speed` chegar.
+func _aim_point(proj_speed: float, lead_scale: float = 1.0) -> Vector2:
+	var t: Vector2 = run.get_enemy_target_pos(global_position)
+	if run.player != null and t.is_equal_approx(run.player.global_position):
+		return run.lead_point(global_position, proj_speed, lead_scale)
+	return t
 
 
 func _shoot(at: Vector2) -> void:
@@ -618,7 +635,10 @@ func _b_spore(delta: float, dir: Vector2, dist: float) -> Vector2:
 	if timer_a <= 0.0:
 		timer_a = data.intervalo_ataque
 		play_event(&"spore", 0.4)
-		run.spawn_spore_zone(global_position, data.parametro_a, data.parametro_b, 6.0)
+		var spot: Vector2 = global_position
+		if dist < 420.0:
+			spot = run.predict_player_pos(1.0)   # poça na rota do Kael, não aos pés do esporídeo
+		run.spawn_spore_zone(spot, data.parametro_a, data.parametro_b, 6.0)
 	var pref: float = data.alcance_preferido
 	if pref <= 0.0:
 		return _steer(dir) * speed
@@ -665,7 +685,7 @@ func _b_structure(delta: float) -> Vector2:
 		timer_a = data.intervalo_ataque
 		var pl: Player = run.player
 		if pl != null and not pl.dead and global_position.distance_to(pl.global_position) < 700.0:
-			run.spawn_root_slam(pl.global_position, 52.0, data.parametro_a, 1.0)
+			run.spawn_root_slam(run.predict_player_pos(1.0), 52.0, data.parametro_a, 1.0)   # mira onde o Kael vai estar
 	return Vector2.ZERO
 
 
@@ -701,10 +721,26 @@ func _structure_react() -> void:
 	if pl == null or pl.dead:
 		return
 	struct_cd = STRUCT_REACT_CD
-	_shoot(pl.global_position)
+	_shoot(_aim_point(230.0))
 
 
 # ------------------------------------------------ Broto: germinação
+## Na luta contra o Jardineiro Vazio: até 8 Minhocas e 2/3 de chance de germinar (inverso do normal).
+func _gardener_fight() -> bool:
+	for e in run.enemies:
+		if is_instance_valid(e) and e is Gardener and (e as Gardener).alive:
+			return true
+	return false
+
+
+func _kaizen_cap() -> int:
+	return KAIZEN_MAX_GARDENER if _gardener_fight() else KAIZEN_MAX
+
+
+func _burrow_chance() -> float:
+	return KAIZEN_CHANCE_GARDENER if _gardener_fight() else data.parametro_c
+
+
 func _kaizen_slot_free() -> bool:
 	var n: int = 0
 	for e in run.enemies:
@@ -713,7 +749,7 @@ func _kaizen_slot_free() -> bool:
 		var en: Enemy = e
 		if en.alive and en.data != null and (en.burrowed or en.data.comportamento == "minhoca"):
 			n += 1
-	return n < KAIZEN_MAX
+	return n < _kaizen_cap()
 
 
 func _start_burrow() -> void:
@@ -748,6 +784,13 @@ func _tick_burrow(delta: float) -> void:
 
 func _draw_mound() -> void:
 	var k: float = clampf(1.0 - burrow_t / GERMINATE_TIME, 0.0, 1.0)
+	var tex: Texture2D = VineArt.tex("mound")
+	if tex != null:
+		# 5 estágios do buraco (40 px, centro em (20, 24)); no último o chão treme e brilha.
+		var stage: int = mini(4, int(k * 5.0))
+		var shake: float = (1.0 if int(anim_t * 30.0) % 2 == 0 else -1.0) if stage >= 4 else 0.0
+		draw_texture_rect_region(tex, Rect2(-20.0 + shake, -24.0, 40.0, 40.0), Rect2(float(stage) * 40.0, 0.0, 40.0, 40.0))
+		return
 	var r: float = 9.0 + 7.0 * k
 	draw_circle(Vector2.ZERO, r, Color(0.3, 0.2, 0.12, 0.95))
 	draw_circle(Vector2(-2, -2), r * 0.6, Color(0.42, 0.3, 0.18, 0.95))
@@ -840,6 +883,8 @@ func _k_seek() -> Vector2:
 	if to.length() <= reach and atk_cd <= 0.0:
 		_k_start_attack(t)
 		return Vector2.ZERO
+	if t == run.player and to.length() > 110.0:
+		to = run.lead_point(global_position, speed, 0.7) - global_position   # corta caminho
 	return _steer(to.normalized()) * speed
 
 
@@ -972,7 +1017,7 @@ func _bite(t: Node2D, dmg: float, bleed: bool) -> void:
 			en.apply_poison(data.parametro_c, data.parametro_b)
 
 
-## Ao matar um inimigo, ganha 8% do atributo em que ele mais supera a Minhoca (vida, dano ou velocidade).
+## Ao matar um inimigo, ganha 25% do atributo em que ele mais supera a Minhoca (vida, dano ou velocidade).
 func absorb(v: Enemy) -> void:
 	if data == null or data.comportamento != "minhoca":
 		return

@@ -83,11 +83,8 @@ func _pattern_slam() -> void:
 	if pl == null or pl.dead:
 		return
 	var count: int = 3 if phase == 1 else 5
-	var dmg: float = data.parametro_a
-	run.spawn_root_slam(pl.global_position, 62.0, dmg, 1.0)
-	for i in count - 1:
-		var off: Vector2 = Vector2.from_angle(randf() * TAU) * randf_range(90.0, 170.0)
-		run.spawn_root_slam(pl.global_position + off, 62.0, dmg, 1.0 + 0.25 * float(i + 1))
+	# 1ª raiz onde o Kael vai estar; as outras o cercam em volta (não empilhadas).
+	run.spawn_smart_slams(count, 62.0, data.parametro_a, 1.0, 0.25)
 	AudioManager.play_sfx("alert", 0.7, -6.0)
 
 
